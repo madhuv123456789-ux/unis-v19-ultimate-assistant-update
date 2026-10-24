@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+*.log
+certs
+temp_tokens.json
+live_chat_messages.jsonl
+test
+data/
+infra/

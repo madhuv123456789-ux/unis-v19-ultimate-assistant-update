@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+exec > >(tee -a /var/log/unis-origin-startup.log | logger -t unis-origin-startup -s 2>/dev/console) 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y ca-certificates curl docker.io python3
+systemctl enable --now docker
+
+get_access_token() {
+  curl -fsS \
+    -H 'Metadata-Flavor: Google' \
+    'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])'
+}
+
+registry_token="$(get_access_token)"
+printf '%s' "$${registry_token}" \
+  | docker login -u oauth2accesstoken --password-stdin "https://${region}-docker.pkg.dev"
+unset registry_token
+
+get_secret() {
+  local secret_name="$1"
+  local access_token
+  access_token="$(get_access_token)"
+  curl -fsS \
+    -H "Authorization: Bearer $${access_token}" \
+    "https://secretmanager.googleapis.com/v1/projects/${project_id}/secrets/$${secret_name}/versions/latest:access" \
+    | python3 -c 'import base64,json,sys; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["payload"]["data"]))'
+}
+
+mkdir -p /etc/unis
+chmod 700 /etc/unis
+
+data_disk="/dev/disk/by-id/google-${data_disk_device}"
+data_mount="/var/lib/unis"
+mkdir -p "$${data_mount}"
+if ! blkid "$${data_disk}" >/dev/null 2>&1; then
+  mkfs.ext4 -F "$${data_disk}"
+fi
+disk_uuid="$(blkid -s UUID -o value "$${data_disk}")"
+if ! grep -q "UUID=$${disk_uuid} $${data_mount} " /etc/fstab; then
+  printf 'UUID=%s %s ext4 defaults,nofail 0 2\n' "$${disk_uuid}" "$${data_mount}" >> /etc/fstab
+fi
+mountpoint -q "$${data_mount}" || mount "$${data_mount}"
+chown 1000:1000 "$${data_mount}"
+chmod 700 "$${data_mount}"
+
+backend_token="$(get_secret "${backend_secret_id}")"
+workers_ai_token="$(get_secret "${workers_ai_secret_id}")"
+tunnel_token="$(get_secret "${tunnel_secret_id}")"
+
+cat > /etc/unis/backend.env <<EOF
+NODE_ENV=production
+PORT=8080
+BIND_HOST=0.0.0.0
+PUBLIC_BASE_URL=${public_base_url}
+CORS_ORIGINS=https://${public_hostname},https://${validation_hostname}
+AI_AUDIT_DB_PATH=/var/lib/unis/ai_audit.sqlite
+BACKEND_TOKEN=$${backend_token}
+CLOUDFLARE_AI_ACCOUNT_ID=${workers_ai_account_id}
+CLOUDFLARE_AI_API_TOKEN=$${workers_ai_token}
+CLOUDFLARE_AI_MODEL=${workers_ai_model}
+EOF
+
+cat > /etc/unis/cloudflared.env <<EOF
+TUNNEL_TOKEN=$${tunnel_token}
+EOF
+
+unset backend_token workers_ai_token tunnel_token
+chmod 600 /etc/unis/backend.env /etc/unis/cloudflared.env
+
+docker pull "${image}"
+docker rm -f unis-backend unis-cloudflared >/dev/null 2>&1 || true
+docker run -d \
+  --name unis-backend \
+  --restart unless-stopped \
+  --env-file /etc/unis/backend.env \
+  --publish 127.0.0.1:8080:8080 \
+  --volume /var/lib/unis:/var/lib/unis \
+  "${image}"
+
+docker pull cloudflare/cloudflared:latest
+docker run -d \
+  --name unis-cloudflared \
+  --restart unless-stopped \
+  --network host \
+  --env-file /etc/unis/cloudflared.env \
+  cloudflare/cloudflared:latest \
+  tunnel --no-autoupdate run
+
+for attempt in $(seq 1 30); do
+  if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then
+    echo "UNIS backend container health check passed."
+    exit 0
+  fi
+  sleep 2
+done
+
+echo "UNIS backend did not become healthy; inspect docker logs unis-backend." >&2
+exit 1

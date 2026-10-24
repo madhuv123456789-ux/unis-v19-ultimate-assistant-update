@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GitHub-backed workspace for source, releases, and Actions.">
+  <title>GitHub Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">GitHub-native workspace</p>
+      <h1>Build with GitHub infrastructure</h1>
+    </div>
+    <button id="connectButton" class="primary-button">Connect GitHub</button>
+  </header>
+
+  <main>
+    <section class="hero-card" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Serverless architecture</p>
+        <h2 id="hero-title">Repository data, Releases, and Actions in one place.</h2>
+        <p>Authenticate with GitHub, inspect a repository, create content, and trigger protected workflows without a traditional backend service.</p>
+      </div>
+      <div class="status-grid">
+        <div><span>GitHub API</span><strong id="apiStatus">Offline</strong></div>
+        <div><span>OAuth</span><strong id="oauthStatus">Not connected</strong></div>
+        <div><span>Actions</span><strong id="actionsStatus">Ready</strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">Repository</p><h2>Content workspace</h2></div>
+        <button id="createButton" class="secondary-button" disabled>Create item</button>
+      </div>
+      <form id="itemForm" class="item-form" hidden>
+        <label>Title<input id="itemTitle" required maxlength="120"></label>
+        <label>Content<textarea id="itemContent" required maxlength="20000"></textarea></label>
+        <div class="form-actions"><button class="primary-button" type="submit">Save to GitHub</button><button class="ghost-button" type="button" id="cancelForm">Cancel</button></div>
+      </form>
+      <div id="itemList" class="item-list" aria-live="polite"></div>
+      <p id="message" class="message" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">Large assets</p><h2>Releases & LFS</h2></div></div>
+      <div id="releaseList" class="release-list"></div>
+      <p class="helper">Use Git LFS for files larger than GitHub’s normal repository file limits. The browser must download the release asset through the GitHub API or release URL.</p>
+    </section>
+  </main>
+
+  <dialog id="oauthDialog">
+    <form method="dialog"><h2>Connect GitHub</h2><p>Use the device authorization flow. The OAuth app client ID is public; no client secret is required for this browser-only flow.</p><button class="primary-button" id="authorizeButton">Authorize</button><button class="ghost-button" value="cancel">Cancel</button></form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

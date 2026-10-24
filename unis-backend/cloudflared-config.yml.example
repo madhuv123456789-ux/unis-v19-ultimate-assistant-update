@@ -1,0 +1,13 @@
+﻿# Copy to the cloudflared config directory as config.yml after creating a named tunnel.
+# Replace the placeholders with values from `cloudflared tunnel create`.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: C:\\Users\\<your-user>\\.cloudflared\\REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  # This must be a hostname in a domain managed by your Cloudflare account.
+  # A No-IP hostname such as assistant-unis.ddns.net cannot normally be added here.
+  - hostname: api.example.com
+    service: https://localhost:443
+    originRequest:
+      noTLSVerify: true
+  - service: http_status:404

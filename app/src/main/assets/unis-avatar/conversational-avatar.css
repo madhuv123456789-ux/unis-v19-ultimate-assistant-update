@@ -1,0 +1,33 @@
+.heroLogo .heroAvatarMount .unis-conversational-avatar {
+  display: block;
+  width: auto !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  aspect-ratio: 600 / 830 !important;
+  overflow: visible;
+  flex: 0 1 auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.unis-conversational-avatar [data-avatar-part] {
+  transform-box: view-box;
+  transform-origin: 384px 754px;
+}
+
+.unis-conversational-avatar [data-avatar-head] {
+  transform-origin: 384px 535px;
+}
+
+.unis-conversational-avatar .avatar-eyelid {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroLogo .heroAvatarMount .unis-conversational-avatar,
+  .unis-conversational-avatar * {
+    transition: none !important;
+  }
+}

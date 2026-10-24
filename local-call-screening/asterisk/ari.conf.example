@@ -1,0 +1,8 @@
+[general]
+enabled = yes
+pretty = no
+
+[unis-screening]
+type = user
+read_only = no
+password = replace-with-the-same-long-random-secret-as-ARI_PASSWORD

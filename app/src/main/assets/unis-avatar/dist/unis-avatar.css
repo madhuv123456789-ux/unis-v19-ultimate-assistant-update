@@ -1,0 +1,184 @@
+/*! UnisAvatar v1.0.0 — component styles */
+
+.unis-avatar {
+  --u-blue: #3E8BD8;
+  --u-cyan: #7FD2F5;
+  --u-glow: rgba(127, 210, 245, .55);
+  --u-shadow: rgba(4, 10, 22, .55);
+  --u-energy: .25;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1044 / 1447;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.unis-avatar.is-interactive { cursor: grab; }
+.unis-avatar.is-interactive.is-held { cursor: grabbing; }
+
+/* the artwork sits at 78% of the box so limbs, jumps and waves have room to move */
+.unis-stage {
+  position: absolute;
+  left: 14%; right: 14%; top: 7%; bottom: 17%;
+  overflow: visible;
+  will-change: transform;
+}
+
+.unis-avatar[data-state="idle"] .unis-stage {
+  animation: u-signature-float 7.2s ease-in-out infinite;
+}
+.unis-avatar[data-state="listening"] .unis-stage {
+  animation: u-signature-listen 2.8s ease-in-out infinite;
+}
+.unis-avatar[data-state="speaking"] .unis-stage {
+  animation: u-signature-speak 1.35s ease-in-out infinite;
+}
+@keyframes u-signature-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -.55%, 0) scale(1.006); }
+}
+@keyframes u-signature-listen {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -.35%, 0) scale(1.01); }
+}
+@keyframes u-signature-speak {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -.25%, 0) scale(1.012); }
+}
+
+.unis-rig {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-origin: 48% 57%;
+  will-change: transform;
+}
+
+.unis-part {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.unis-head,
+.unis-armL,
+.unis-armR {
+  filter: none;
+}
+
+/* ---- face ---- */
+.unis-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+  z-index: 2;
+}
+.unis-face .u-eye { transform-origin: center 323px; transform-box: fill-box; }
+.unis-face .u-eye[data-eye="l"] { transform-origin: 446px 323px; transform-box: view-box; }
+.unis-face .u-eye[data-eye="r"] { transform-origin: 596px 323px; transform-box: view-box; }
+.unis-face .u-ball { fill: #10233F; }
+.unis-face .u-shine { fill: #fff; opacity: .95; }
+.unis-face .u-shine.sm { opacity: .6; }
+.unis-face .u-eyeball { transition: none; }
+.unis-face .u-mouth { fill: #10233F; }
+.unis-face .u-brow path { fill: none; stroke: #10233F; stroke-width: 15; stroke-linecap: round; }
+.unis-face .u-brow { transform-box: view-box; transform-origin: center; }
+.unis-face .u-blush { fill: #FF8FA8; opacity: 0; }
+.unis-face .u-zzz { opacity: 0; transition: opacity .5s; }
+.unis-face .u-zzz text {
+  fill: #BFE6FA; font: 700 62px/1 ui-rounded, "Segoe UI", system-ui, sans-serif; opacity: .9;
+}
+.unis-face.is-asleep .u-zzz { opacity: 1; }
+.unis-face.is-asleep .u-zzz text { animation: u-zzz 3s ease-in-out infinite; }
+.unis-face.is-asleep .u-zzz text:nth-child(2) { animation-delay: .5s; }
+.unis-face.is-asleep .u-zzz text:nth-child(3) { animation-delay: 1s; }
+@keyframes u-zzz {
+  0%   { transform: translateY(8px) scale(.85); opacity: 0; }
+  35%  { opacity: .95; }
+  100% { transform: translateY(-26px) scale(1.15); opacity: 0; }
+}
+
+/* ---- ground shadow ---- */
+.unis-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: 56%;
+  height: 3.2%;
+  margin-left: -28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--u-shadow) 0%, rgba(4, 10, 22, 0) 72%);
+  filter: blur(4px);
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  display: none;
+}
+
+/* ---- reactive aura ---- */
+.unis-aura {
+  position: absolute;
+  inset: -8% -14%;
+  z-index: 0;
+  opacity: .25;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+.unis-aura::before {
+  content: "";
+  position: absolute;
+  inset: 12% 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, .2), rgba(59, 130, 246, .08) 42%, transparent 72%);
+  animation: u-aura-breathe 5.6s ease-in-out infinite;
+}
+.unis-aura span {
+  position: absolute;
+  left: 4%; top: 17%;
+  width: 92%; height: 66%;
+  border-radius: 50%;
+  border: 1px solid var(--u-glow);
+  opacity: 0;
+  animation: u-pulse 3.6s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+.unis-aura span:nth-child(2) { animation-delay: 1.2s; }
+.unis-aura span:nth-child(3) { animation-delay: 2.4s; }
+@keyframes u-aura-breathe {
+  0%, 100% { opacity: .48; transform: scale(.94); }
+  50% { opacity: .82; transform: scale(1.04); }
+}
+@keyframes u-pulse {
+  0%   { transform: scale(.78); opacity: 0; }
+  22%  { opacity: calc(.5 * var(--u-energy) + .1); }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+
+.unis-avatar[data-state="speaking"] .unis-aura span,
+.unis-avatar[data-state="listening"] .unis-aura span { animation-duration: 2s; }
+.unis-avatar[data-state="speaking"] .unis-aura::before,
+.unis-avatar[data-state="listening"] .unis-aura::before { animation-duration: 2.4s; }
+.unis-avatar[data-state="sleeping"] .unis-aura { opacity: .08 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .unis-avatar[data-state] .unis-stage,
+  .unis-aura::before,
+  .unis-aura span { animation: none; }
+  .unis-face.is-asleep .u-zzz text { animation: none; }
+}

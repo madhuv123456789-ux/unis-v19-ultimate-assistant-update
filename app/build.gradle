@@ -1,0 +1,225 @@
+plugins {
+    id 'com.android.application'
+}
+
+def isPlaceholderValue = { value ->
+    if (value == null) return true
+    def normalized = value.toString().trim().toLowerCase(Locale.ROOT)
+    return normalized.isEmpty() ||
+        normalized.contains('replace_with') ||
+        normalized.contains('your-') ||
+        normalized.contains('your_') ||
+        normalized.contains('example.com') ||
+        normalized.contains('example.org') ||
+        normalized.contains('placeholder')
+}
+
+def appClientToken = System.getenv('UNIS_APP_CLIENT_TOKEN')?.trim() ?: ''
+if (appClientToken.isEmpty()) {
+    def backendToken = System.getenv('BACKEND_TOKEN')?.trim() ?: ''
+    if (backendToken.isEmpty() || isPlaceholderValue(backendToken)) {
+        def backendEnvFile = rootProject.file('unis-backend/.env')
+        if (backendEnvFile.isFile()) {
+            def backendTokenLine = backendEnvFile.readLines('UTF-8').find {
+                it ==~ /^\s*BACKEND_TOKEN\s*=.*$/
+            }
+            if (backendTokenLine != null) {
+                backendToken = backendTokenLine.replaceFirst(/^\s*BACKEND_TOKEN\s*=\s*/, '').trim()
+                if ((backendToken.startsWith('"') && backendToken.endsWith('"')) ||
+                    (backendToken.startsWith("'") && backendToken.endsWith("'"))) {
+                    backendToken = backendToken.substring(1, backendToken.length() - 1)
+                }
+            }
+        }
+    }
+    if (!isPlaceholderValue(backendToken)) {
+        def mac = javax.crypto.Mac.getInstance('HmacSHA256')
+        mac.init(new javax.crypto.spec.SecretKeySpec(
+            backendToken.getBytes('UTF-8'),
+            'HmacSHA256'
+        ))
+        appClientToken = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+            mac.doFinal('unis.android.app-client.v1'.getBytes('UTF-8'))
+        )
+    }
+}
+
+def backendBaseUrl = (System.getenv('UNIS_BACKEND_URL') ?: 'https://unis.unis-assistant.in')
+    .trim()
+    .replaceAll('/+$', '')
+try {
+    def backendUri = new java.net.URI(backendBaseUrl)
+    if (!'https'.equalsIgnoreCase(backendUri.scheme) ||
+        backendUri.host == null ||
+        backendUri.userInfo != null ||
+        backendUri.query != null ||
+        backendUri.fragment != null ||
+        (backendUri.path != null && !backendUri.path.isEmpty() && backendUri.path != '/')) {
+        throw new IllegalArgumentException()
+    }
+} catch (Exception error) {
+    throw new GradleException('UNIS_BACKEND_URL must be an HTTPS origin without credentials, query, or path.')
+}
+
+def firebaseConfig = { key ->
+    def environmentValue = System.getenv(key)?.trim()
+    if (environmentValue) return environmentValue
+    def configFile = rootProject.file('unis-backend/.env')
+    if (!configFile.isFile()) return ''
+    def configLine = configFile.readLines('UTF-8').find {
+        it ==~ /^\s*${java.util.regex.Pattern.quote(key)}\s*=.*$/
+    }
+    if (configLine == null) return ''
+    def value = configLine.replaceFirst(/^\s*${java.util.regex.Pattern.quote(key)}\s*=\s*/, '').trim()
+    if ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.substring(1, value.length() - 1)
+    }
+    value
+}
+def quotedBuildConfig = { value ->
+    def escaped = value.toString().replace('\\', '\\\\').replace('"', '\\"')
+    "\"${escaped}\""
+}
+def firebaseApiKey = firebaseConfig('FIREBASE_ANDROID_API_KEY')
+def firebaseAppId = firebaseConfig('FIREBASE_ANDROID_APP_ID')
+def firebaseProjectId = firebaseConfig('FIREBASE_PROJECT_ID')
+def firebaseSenderId = firebaseConfig('FIREBASE_SENDER_ID')
+
+android {
+    namespace = 'com.unis.assistant'
+    compileSdk = 36
+    def releaseStorePath = System.getenv('UNIS_RELEASE_KEYSTORE') ?: ''
+    def releaseStorePassword = System.getenv('UNIS_RELEASE_STORE_PASSWORD') ?: ''
+    def releaseKeyAlias = System.getenv('UNIS_RELEASE_KEY_ALIAS') ?: ''
+    def releaseKeyPassword = System.getenv('UNIS_RELEASE_KEY_PASSWORD') ?: ''
+    def releaseSigningConfigured = [releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+        .every { !it.toString().trim().isEmpty() }
+    def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+    if (releaseRequested && appClientToken.isEmpty()) {
+        throw new IllegalStateException('Android backend authentication is not configured. For release builds, provide a real UNIS_APP_CLIENT_TOKEN; do not rely on a local placeholder or example BACKEND_TOKEN.')
+    }
+    if (releaseRequested && !releaseSigningConfigured) {
+        throw new IllegalStateException('Release signing is not configured. Set UNIS_RELEASE_KEYSTORE, UNIS_RELEASE_STORE_PASSWORD, UNIS_RELEASE_KEY_ALIAS, and UNIS_RELEASE_KEY_PASSWORD.')
+    }
+    if (releaseRequested && !file(releaseStorePath).isFile()) {
+        throw new IllegalStateException('UNIS_RELEASE_KEYSTORE does not point to a readable keystore file.')
+    }
+    if (releaseSigningConfigured) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+    defaultConfig {
+        applicationId 'com.unis.assistant'
+        minSdk = 26
+        targetSdk = 36
+        versionCode 32
+        versionName '19.0.20'
+        buildConfigField 'String', 'BACKEND_BASE_URL', quotedBuildConfig(backendBaseUrl)
+        buildConfigField 'String', 'APP_CLIENT_TOKEN', "\"${appClientToken}\""
+        buildConfigField 'String', 'FIREBASE_ANDROID_API_KEY', quotedBuildConfig(firebaseApiKey)
+        buildConfigField 'String', 'FIREBASE_ANDROID_APP_ID', quotedBuildConfig(firebaseAppId)
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', quotedBuildConfig(firebaseProjectId)
+        buildConfigField 'String', 'FIREBASE_SENDER_ID', quotedBuildConfig(firebaseSenderId)
+    }
+    buildTypes {
+        release {
+            if (releaseSigningConfigured) signingConfig signingConfigs.release
+        }
+    }
+    buildFeatures { buildConfig = true }
+    lint {
+        disable 'PropertyEscape'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+configurations {
+    protocCompiler
+}
+
+def protocOs = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def protocArch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+def protocPlatform
+if (protocOs.contains('win')) {
+    protocPlatform = 'windows'
+} else if (protocOs.contains('mac') || protocOs.contains('darwin')) {
+    protocPlatform = 'osx'
+} else if (protocOs.contains('linux')) {
+    protocPlatform = 'linux'
+} else {
+    throw new GradleException("Unsupported host OS for Android TV protocol generation: ${protocOs}")
+}
+def protocArchitecture
+if (protocArch in ['aarch64', 'arm64']) {
+    protocArchitecture = 'aarch_64'
+} else if (protocArch in ['amd64', 'x86_64', 'x64']) {
+    protocArchitecture = 'x86_64'
+} else {
+    throw new GradleException("Unsupported host architecture for protocol generation: ${protocArch}")
+}
+def protocClassifier = "${protocPlatform}-${protocArchitecture}"
+
+def tvProtoDir = layout.projectDirectory.dir('src/main/proto')
+def tvProtoOutputDir = layout.buildDirectory.dir('generated/source/proto/main/java')
+
+android.sourceSets.main.java.srcDir(tvProtoOutputDir.get().asFile)
+
+dependencies {
+    protocCompiler "com.google.protobuf:protoc:3.25.5:${protocClassifier}@exe"
+}
+
+def generateAndroidTvProto = tasks.register('generateAndroidTvProto', Exec) {
+    inputs.dir(tvProtoDir)
+    outputs.dir(tvProtoOutputDir)
+    doFirst {
+        tvProtoOutputDir.get().asFile.mkdirs()
+        commandLine configurations.protocCompiler.singleFile.absolutePath,
+                '--java_out=lite:' + tvProtoOutputDir.get().asFile.absolutePath,
+                '--proto_path=' + tvProtoDir.asFile.absolutePath,
+                new File(tvProtoDir.asFile, 'polo.proto').absolutePath,
+                new File(tvProtoDir.asFile, 'remotemessage.proto').absolutePath
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    dependsOn generateAndroidTvProto
+}
+tasks.configureEach {
+    if (name.startsWith('compile') && name.contains('Kotlin')) {
+        dependsOn generateAndroidTvProto
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies { implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.datastore:datastore-preferences:1.1.7'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'io.github.webrtc-sdk:android:125.6422.07'
+    implementation platform('com.google.firebase:firebase-bom:33.15.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'androidx.camera:camera-camera2:1.4.2'
+    implementation 'androidx.camera:camera-lifecycle:1.4.2'
+    implementation 'androidx.camera:camera-view:1.4.2'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.1.21"
+    implementation 'com.google.mlkit:image-labeling:17.0.9'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.16.0'
+    implementation 'com.google.protobuf:protobuf-javalite:3.25.5'
+    testImplementation 'junit:junit:4.13.2' }

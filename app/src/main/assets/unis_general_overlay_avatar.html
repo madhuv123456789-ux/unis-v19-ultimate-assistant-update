@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+    body { position: relative; }
+    .avatar { display: none; position: absolute; top: 0; left: 50%; overflow: visible; transform: translateX(-50%); }
+    body.avatar-orb .orb,
+    body.avatar-boy .boy,
+    body.avatar-girl .girl { display: block; }
+    .orb,.boy,.girl { transform-style: preserve-3d; backface-visibility: visible; }
+    body.avatar-orb .orb { animation: avatarOrb3D 5.6s ease-in-out infinite; filter: drop-shadow(0 5px 8px rgba(77,104,255,.35)); }
+    body.avatar-boy .boy,body.avatar-girl .girl { animation: avatarFace3D 8.6s cubic-bezier(.45,0,.55,1) infinite; filter: drop-shadow(0 7px 8px rgba(20,33,64,.28)); will-change: transform; }
+    body.avatar-girl .girl { animation-delay: -2.1s; }
+    body.listening.avatar-orb .orb { animation: avatarOrbListen 1.2s ease-in-out infinite; }
+    body.thinking.avatar-orb .orb { animation: avatarOrbThink 2s ease-in-out infinite; }
+    body.speaking.avatar-orb .orb { animation: avatarOrbSpeak .7s ease-in-out infinite alternate; }
+    body.listening.avatar-boy .boy,body.listening.avatar-girl .girl { animation: avatarFaceListen 3.8s cubic-bezier(.45,0,.55,1) infinite; }
+    body.thinking.avatar-boy .boy,body.thinking.avatar-girl .girl { animation: avatarFaceThink 4.2s cubic-bezier(.45,0,.55,1) infinite; }
+    body.speaking.avatar-boy .boy,body.speaking.avatar-girl .girl { animation: avatarFaceSpeak 3.2s cubic-bezier(.45,0,.55,1) infinite; }
+    body.avatar-orb .orb { top: 8px; width: 84px; height: 84px; }
+    body.avatar-boy .boy,
+    body.avatar-girl .girl { width: 80px; height: 96px; }
+    .orb-ring { fill: none; stroke-width: .9; transform-box: fill-box; transform-origin: center; }
+    .orb-ring-back { stroke: var(--orb-color-light, #9aefff); stroke-opacity: .54; }
+    .orb-ring-front { stroke: var(--orb-color-light, #d6b3ff); stroke-opacity: .68; }
+    .face { transform-style: preserve-3d; filter: drop-shadow(0 1px 1px rgba(255,255,255,.24)); }
+    .face { transform-box: fill-box; transform-origin: 50% 58%; will-change: transform; animation: idle 5.2s cubic-bezier(.45,0,.55,1) infinite; }
+    .human-hair-front,.human-hair-side,.human-hair-strand { transform-box: fill-box; will-change: transform; }
+    .human-hair-front { transform-origin: 50% 5%; animation: humanHairSway 4.8s ease-in-out infinite; }
+    .human-hair-side { transform-origin: 50% 0%; animation: humanSideHairSway 4.2s ease-in-out infinite; }
+    .human-hair-strand { transform-origin: 50% 0%; animation: humanHairStrandSway 3.8s ease-in-out infinite; }
+    body.listening .human-hair-front { animation-duration: 3.8s; }
+    body.listening .human-hair-side { animation-duration: 3.4s; }
+    body.speaking .human-hair-front { animation-duration: 4s; }
+    body.speaking .human-hair-side { animation-duration: 3.6s; }
+    .human-hair-strand:nth-of-type(even) { animation-delay: -1.3s; }
+    .eyes { transform-box: fill-box; transform-origin: center; animation: gaze 7s ease-in-out infinite; }
+    .expression-eyes,.expression-brows { transform-box: fill-box; transform-origin: center; transition: transform .28s ease,filter .28s ease; }
+    .mouth-closed { transform-box: fill-box; transform-origin: center; transition: transform .28s ease,filter .28s ease; }
+    .mouth-open { scale: var(--avatar-mouth-width,1) 1; }
+    body.expression-curious .expression-eyes { transform: translate(1px,-1px); }
+    body.expression-curious .expression-brows { transform: translateY(-1.8px); }
+    body.expression-curious .mouth-closed { transform: scale(.9,.85); }
+    body.expression-warm .expression-eyes { transform: scaleY(.94); }
+    body.expression-warm .expression-brows { transform: translateY(-.6px); }
+    body.expression-warm .mouth-closed { transform: scale(1.14,1.15); filter: brightness(1.12); }
+    body.expression-concerned .expression-eyes { transform: translateY(.8px) scaleY(.96); }
+    body.expression-concerned .expression-brows { transform: translateY(1px) scaleX(.98); }
+    body.expression-concerned .mouth-closed { transform: translateY(1px) scaleY(.76); }
+    body.expression-excited .expression-eyes { transform: scale(1.08); }
+    body.expression-excited .expression-brows { transform: translateY(-1.5px); }
+    body.expression-excited .mouth-closed { transform: scale(1.12,1.12); }
+    .orb-eyes { transform-box: fill-box; transform-origin: center; transition: transform .28s ease,top .28s ease; }
+    .orb-mouth-closed { transform-box: fill-box; transform-origin: center; transition: transform .28s ease; }
+    body.expression-curious .orb-eyes { transform: translateY(-1px); }
+    body.expression-warm .orb .orb-mouth-closed { transform: scale(1.15); }
+    body.expression-concerned .orb .orb-mouth-closed { transform: translateY(2px) scale(.8,.75); }
+    body.expression-excited .orb-eyes { transform: scale(1.12); }
+    body.expression-concerned .orb-core { filter: saturate(.86); }
+    .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; }
+    .iris { transform-box: fill-box; transform-origin: center; animation: irisDrift 8s ease-in-out infinite; }
+    .mouth-open { opacity: 0; transform-box: fill-box; transform-origin: 50% 15%; transform: scaleY(.35); filter: drop-shadow(0 1px 1px rgba(72,20,37,.2)); }
+    .orb-core { transform-box: fill-box; transform-origin: center; animation: idle 3.2s ease-in-out infinite; }
+    .orb-energy { animation: energyBreathe 4.2s ease-in-out infinite alternate; }
+    .orb-spark { animation: sparkle 1.8s ease-in-out infinite; }
+    body.listening .face { animation: listen 2.4s cubic-bezier(.45,0,.55,1) infinite; }
+    body.listening .brows { animation: brow-listen 1.7s ease-in-out infinite; }
+    body.listening .iris { animation: iris-attend 2.8s ease-in-out infinite; }
+    body.listening .orb-core { animation: listen 1s ease-in-out infinite alternate; }
+    body.thinking .face { animation: think 3s cubic-bezier(.45,0,.55,1) infinite; }
+    body.thinking .eyes { animation: think-gaze 3s ease-in-out infinite; }
+    body.thinking .eye { animation: think-blink 2.8s infinite; }
+    body.thinking .iris { animation: iris-think 3s ease-in-out infinite; }
+    body.thinking .orb-core { animation: think 1.8s ease-in-out infinite; }
+    body.thinking .orb-energy { animation-duration: 2.8s; }
+    body.speaking .face { animation: speak 2.1s cubic-bezier(.45,0,.55,1) infinite; }
+    body.speaking .brows { animation: brow-speak 1.4s ease-in-out infinite; }
+    body.speaking .mouth-closed { opacity: 0; }
+    body.speaking .mouth-open { opacity: 1; animation: talk .38s ease-in-out infinite; }
+    body.speaking .orb-core { animation: speak .56s ease-in-out infinite alternate; }
+    body.speaking .orb-mouth-closed { opacity: 0; }
+    body.speaking .orb-mouth-open { opacity: 1; animation: talk .2s ease-in-out infinite alternate; }
+    .orb-mouth-open { scale: var(--avatar-mouth-width,1) 1; }
+    @keyframes idle { 0%,100% { transform: translateY(0) rotate(0); } 32% { transform: translateY(-2px) rotate(.8deg); } 68% { transform: translateY(-.7px) rotate(-.5deg); } }
+    @keyframes listen { 0%,100% { transform: translateY(0) rotate(-.4deg); } 32% { transform: translateY(-1.5px) rotate(.5deg); } 62% { transform: translateY(.6px) rotate(-.3deg); } 82% { transform: translateY(-2px) rotate(.7deg); } }
+    @keyframes think { 0%,100% { transform: translateY(0) rotate(0) scale(1); } 38% { transform: translateY(-1.2px) rotate(-1.1deg) scale(1.005); } 72% { transform: translateY(.5px) rotate(.6deg) scale(1); } }
+    @keyframes speak { 0%,100% { transform: translateY(0) rotate(-.25deg); } 32% { transform: translateY(-1.8px) rotate(.6deg); } 68% { transform: translateY(.5px) rotate(-.4deg); } }
+    @keyframes gaze { 0%,72%,100% { transform: translateX(0); } 80%,90% { transform: translateX(1.5px); } }
+    @keyframes think-gaze { 0%,100% { transform: translate(0,0); } 35%,65% { transform: translate(1px,-1px); } }
+    @keyframes irisDrift { 0%,24%,100% { transform: translate(0,0); } 30%,38% { transform: translate(.8px,-.1px); } 72%,80% { transform: translate(-.5px,.2px); } }
+    @keyframes iris-attend { 0%,100% { transform: translate(0,0); } 38%,62% { transform: translate(.35px,-.2px); } }
+    @keyframes iris-think { 0%,100% { transform: translate(0,0); } 35%,68% { transform: translate(1px,-1.3px); } }
+    @keyframes blink { 0%,44%,47%,100% { transform: scaleY(1); } 45.5% { transform: scaleY(.08); } }
+    @keyframes think-blink { 0%,38%,42%,100% { transform: scaleY(1); } 40% { transform: scaleY(.12); } }
+    @keyframes brow-listen { 0%,100% { transform: translateY(0); } 45% { transform: translateY(-1.2px); } }
+    @keyframes brow-speak { 0%,100% { transform: translateY(0); } 35%,65% { transform: translateY(-.7px); } }
+    @keyframes talk { 0%,100% { transform: scaleY(.38) scaleX(.92); } 18% { transform: scaleY(.82) scaleX(1.03); } 38% { transform: scaleY(1.18) scaleX(.94); } 61% { transform: scaleY(.62) scaleX(1.04); } 82% { transform: scaleY(1) scaleX(.98); } }
+    @keyframes energyBreathe { from { opacity: .35; } to { opacity: .8; } }
+    @keyframes sparkle { 0%,100% { opacity: .35; transform: scale(.65); } 50% { opacity: 1; transform: scale(1.35); } }
+    @keyframes avatarOrb3D { 0%,100% { transform: translateX(-50%) perspective(500px) rotateX(-5deg) rotateY(-9deg); } 50% { transform: translateX(-50%) perspective(500px) rotateX(7deg) rotateY(9deg) translateY(-3px) scale(1.04); } }
+    @keyframes avatarOrbListen { 0%,100% { transform: translateX(-50%) perspective(500px) rotateX(0) rotateY(-8deg) scale(1); } 50% { transform: translateX(-50%) perspective(500px) rotateX(8deg) rotateY(8deg) scale(1.08); } }
+    @keyframes avatarOrbThink { 0%,100% { transform: translateX(-50%) perspective(500px) rotateX(-4deg) rotateY(-6deg); } 50% { transform: translateX(-50%) perspective(500px) rotateX(7deg) rotateY(8deg) scale(1.04); } }
+    @keyframes avatarOrbSpeak { from { transform: translateX(-50%) perspective(500px) rotateX(-3deg) rotateY(-6deg) scale(1); } to { transform: translateX(-50%) perspective(500px) rotateX(6deg) rotateY(7deg) scale(1.08); } }
+    @keyframes avatarFace3D { 0%,100% { transform: translateX(-50%) perspective(600px) translate3d(0,0,0) rotateX(-1.4deg) rotateY(-5deg) rotateZ(-.5deg) scale(1); } 24% { transform: translateX(calc(-50% - 1px)) perspective(600px) translate3d(0,-2px,6px) rotateX(1deg) rotateY(4deg) rotateZ(.5deg) scale(1.01); } 52% { transform: translateX(-50%) perspective(600px) translate3d(0,.5px,2px) rotateX(-.6deg) rotateY(5deg) rotateZ(.25deg) scale(1.003); } 76% { transform: translateX(calc(-50% + 1px)) perspective(600px) translate3d(0,-1.5px,4px) rotateX(.7deg) rotateY(-4deg) rotateZ(-.4deg) scale(1.006); } }
+    @keyframes avatarFaceListen { 0%,100% { transform: translateX(-50%) perspective(600px) translate3d(0,0,0) rotateX(-.8deg) rotateY(-3deg) rotateZ(-.4deg) scale(1); } 28% { transform: translateX(calc(-50% - 1px)) perspective(600px) translate3d(0,-1px,4px) rotateX(1.8deg) rotateY(-4deg) rotateZ(-.8deg) scale(1.006); } 56% { transform: translateX(-50%) perspective(600px) translate3d(0,.6px,2px) rotateX(-1.3deg) rotateY(4deg) rotateZ(.5deg) scale(1.002); } 78% { transform: translateX(calc(-50% + 1px)) perspective(600px) translate3d(0,-2px,5px) rotateX(1.2deg) rotateY(3deg) rotateZ(.6deg) scale(1.008); } }
+    @keyframes avatarFaceThink { 0%,100% { transform: translateX(-50%) perspective(600px) translate3d(0,0,0) rotateX(-.7deg) rotateY(-2deg) rotateZ(0) scale(1); } 38% { transform: translateX(calc(-50% + 1px)) perspective(600px) translate3d(0,-1px,4px) rotateX(-2.4deg) rotateY(4deg) rotateZ(.8deg) scale(1.005); } 68% { transform: translateX(calc(-50% - 1px)) perspective(600px) translate3d(0,.5px,2px) rotateX(.8deg) rotateY(-3deg) rotateZ(-.4deg) scale(1.001); } }
+    @keyframes avatarFaceSpeak { 0%,100% { transform: translateX(-50%) perspective(600px) translate3d(0,0,0) rotateX(-.6deg) rotateY(-2.2deg) rotateZ(-.2deg) scale(1); } 30% { transform: translateX(calc(-50% - 1px)) perspective(600px) translate3d(0,-1.5px,4px) rotateX(1.8deg) rotateY(3.5deg) rotateZ(.5deg) scale(1.006); } 58% { transform: translateX(-50%) perspective(600px) translate3d(0,.3px,2px) rotateX(-1deg) rotateY(-3deg) rotateZ(-.4deg) scale(1.002); } 82% { transform: translateX(calc(-50% + 1px)) perspective(600px) translate3d(0,-1px,4px) rotateX(.8deg) rotateY(2deg) rotateZ(.35deg) scale(1.005); } }
+    @keyframes humanHairSway { 0%,100% { transform: translateY(0) rotate(-.7deg); } 38% { transform: translateY(-1.6px) rotate(1.2deg); } 72% { transform: translateY(.6px) rotate(-.4deg); } }
+    @keyframes humanSideHairSway { 0%,100% { transform: translateY(0) rotate(.5deg); } 42% { transform: translateY(2px) rotate(-1.8deg); } 76% { transform: translateY(-.5px) rotate(.7deg); } }
+    @keyframes humanHairStrandSway { 0%,100% { transform: translateY(0) rotate(-.5deg); } 52% { transform: translateY(-1.3px) rotate(.9deg); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+  </style>
+</head>
+<body class="avatar-character idle">
+  <svg class="avatar orb" viewBox="0 0 100 100" role="img" aria-label="Advanced animated energy orb assistant">
+    <defs>
+      <radialGradient id="orbGradient" cx="32%" cy="22%" r="78%"><stop stop-color="#f2eaff"/><stop offset=".16" stop-color="#b9a9ff"/><stop offset=".48" stop-color="#7566ed"/><stop offset=".78" stop-color="#3d55c6"/><stop offset="1" stop-color="#172858"/></radialGradient>
+      <radialGradient id="orbGlow"><stop stop-color="#8295ff" stop-opacity=".52"/><stop offset="1" stop-color="#29cdff" stop-opacity="0"/></radialGradient>
+      <clipPath id="orbClip"><circle cx="50" cy="50" r="38"/></clipPath>
+    </defs>
+    <circle cx="50" cy="50" r="48" fill="url(#orbGlow)"/>
+    <ellipse class="orb-ring orb-ring-back" cx="50" cy="50" rx="43" ry="15"/>
+    <ellipse class="orb-ring orb-ring-front" cx="50" cy="50" rx="42" ry="14"/>
+    <g class="orb-core">
+      <circle cx="50" cy="50" r="37" fill="url(#orbGradient)"/>
+      <g clip-path="url(#orbClip)">
+        <path class="orb-energy" d="M17 54 C28 28 51 21 72 31 C83 36 86 44 88 51" fill="none" stroke="#a7f4ff" stroke-opacity=".68" stroke-width="5" stroke-dasharray="20 48 7 62"/>
+        <path d="M23 28 Q39 13 57 21" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+        <circle class="orb-spark" cx="28" cy="66" r="2" fill="#fff"/>
+        <circle class="orb-spark" cx="72" cy="34" r="1.8" fill="#fff"/>
+      </g>
+      <g class="orb-eyes"><g class="eye"><ellipse cx="38" cy="46" rx="4.5" ry="6.5" fill="#fff"/><circle cx="39" cy="46" r="2.5" fill="#142433"/></g>
+      <g class="eye"><ellipse cx="62" cy="46" rx="4.5" ry="6.5" fill="#fff"/><circle cx="63" cy="46" r="2.5" fill="#142433"/></g></g>
+      <path class="orb-mouth-closed" d="M42 63 Q50 70 58 63" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse class="orb-mouth-open" cx="50" cy="64" rx="5" ry="3.5" fill="#fff"/>
+    </g>
+  </svg>
+  <svg class="avatar boy" viewBox="20 5 140 170" role="img" aria-label="Animated boy assistant avatar">
+    <defs>
+      <linearGradient id="boySkin" x1=".16" y1=".08" x2=".88" y2=".96"><stop stop-color="#fff0df"/><stop offset=".2" stop-color="#ffd8bd"/><stop offset=".52" stop-color="#efb99a"/><stop offset=".78" stop-color="#d79577"/><stop offset="1" stop-color="#a95f54"/></linearGradient>
+      <radialGradient id="boySkinLight" cx="42%" cy="28%" r="72%"><stop stop-color="#fff8ef" stop-opacity=".74"/><stop offset=".42" stop-color="#ffdfc9" stop-opacity=".22"/><stop offset="1" stop-color="#7b3440" stop-opacity=".3"/></radialGradient>
+      <radialGradient id="boyBlush"><stop stop-color="#ed8b82" stop-opacity=".32"/><stop offset="1" stop-color="#ed8b82" stop-opacity="0"/></radialGradient>
+      <linearGradient id="boyHair" x1=".12" y1=".06" x2=".9" y2="1"><stop stop-color="#6682a2"/><stop offset=".2" stop-color="#304c6e"/><stop offset=".55" stop-color="#15263e"/><stop offset=".82" stop-color="#0c1729"/><stop offset="1" stop-color="#060b17"/></linearGradient>
+      <linearGradient id="boyHairGlint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b6dcff" stop-opacity=".65"/><stop offset="1" stop-color="#4b7098" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="face">
+      <path d="M39 76c0-36 21-57 51-57s51 21 51 57v37c0 33-22 54-51 54s-51-21-51-54z" fill="url(#boySkin)"/>
+      <path d="M43 117c8 22 25 38 47 42 23-4 40-20 47-42-2 29-21 50-47 50s-45-21-47-50z" fill="#743d42" opacity=".12"/>
+      <path d="M45 72c7-28 26-46 47-49 25-4 45 9 53 31-13-11-28-15-44-13-23 2-39 17-56 31z" fill="url(#boySkinLight)"/>
+      <ellipse cx="61" cy="124" rx="17" ry="9" fill="url(#boyBlush)"/><ellipse cx="119" cy="124" rx="17" ry="9" fill="url(#boyBlush)"/>
+      <path d="M45 111q7 3 11 10M135 111q-7 3-11 10" fill="none" stroke="#fff1df" stroke-width="1.4" stroke-linecap="round" opacity=".58"/>
+      <path class="human-hair-front" d="M40 85c-10-39 9-69 36-76 31-8 63 6 69 39 2 11 0 24-4 34-5-10-8-20-9-31-14 11-33 15-54 13-10 0-20-3-27-8-2 12-6 22-11 29z" fill="url(#boyHair)"/>
+      <path class="human-hair-strand" d="M51 67c10-27 31-42 51-42-18 8-31 23-37 40M72 52c16-17 35-24 55-19-18 1-34 11-45 25M105 54q14-10 26-9" fill="none" stroke="url(#boyHairGlint)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path d="M50 91q17-8 31 0M99 90q16-8 31 1" fill="none" stroke="#8b5147" stroke-width="2" stroke-linecap="round" opacity=".23"/>
+      <g class="expression-brows"><g class="brows"><path d="M53 94q13-10 27-1M100 93q14-9 27 1" fill="none" stroke="#57382f" stroke-width="5" stroke-linecap="round"/></g></g>
+      <path d="M59 98q9-5 18-1M103 97q9-4 18 1" fill="none" stroke="#fff4e9" stroke-width="1.4" stroke-linecap="round" opacity=".58"/>
+      <g class="expression-eyes"><g class="eyes">
+      <g class="eye"><ellipse cx="68" cy="105" rx="8" ry="5.5" fill="#fff"/><g class="iris"><circle cx="70" cy="105" r="4" fill="#3c6980"/><circle cx="71" cy="105" r="2" fill="#142433"/></g></g>
+      <g class="eye"><ellipse cx="112" cy="105" rx="8" ry="5.5" fill="#fff"/><g class="iris"><circle cx="114" cy="105" r="4" fill="#3c6980"/><circle cx="115" cy="105" r="2" fill="#142433"/></g></g>
+      </g></g>
+      <path d="M59 104q9-8 18-1M103 103q9-7 18 1" fill="none" stroke="#263446" stroke-width="1.5" stroke-linecap="round" opacity=".62"/>
+      <path d="M90 104q-2 15-8 21 7 4 14 0" fill="none" stroke="#b7775f" stroke-width="2.5"/>
+      <path d="M91 108q-1 10-5 15" fill="none" stroke="#fff0dc" stroke-width="1.2" stroke-linecap="round" opacity=".72"/>
+      <ellipse cx="90" cy="127" rx="5" ry="2.2" fill="#9c594f" opacity=".16"/>
+      <path class="mouth-closed" d="M78 137q12 8 24 0" fill="none" stroke="#873f42" stroke-width="3" stroke-linecap="round"/>
+      <g class="mouth-open"><path d="M78 136q12-6 24 0-1 13-12 14-11-1-12-14z" fill="#71333b"/><path d="M81 136q9-4 18 0l-2 4H83z" fill="#fff0df"/><path d="M84 146q6-4 12 0-6 5-12 0z" fill="#d66e79"/></g>
+      <path d="M82 135q8-3 16 0" fill="none" stroke="#ffe1d1" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </svg>
+  <svg class="avatar girl" viewBox="20 5 140 170" role="img" aria-label="Animated girl assistant avatar">
+    <defs>
+      <linearGradient id="girlSkin" x1=".14" y1=".06" x2=".9" y2=".98"><stop stop-color="#fff2e5"/><stop offset=".22" stop-color="#ffe1cc"/><stop offset=".52" stop-color="#f0bea3"/><stop offset=".8" stop-color="#d9967b"/><stop offset="1" stop-color="#a75f5e"/></linearGradient>
+      <radialGradient id="girlSkinLight" cx="42%" cy="27%" r="74%"><stop stop-color="#fffaf1" stop-opacity=".78"/><stop offset=".4" stop-color="#ffe2d1" stop-opacity=".22"/><stop offset="1" stop-color="#7b354b" stop-opacity=".3"/></radialGradient>
+      <radialGradient id="girlBlush"><stop stop-color="#eb8290" stop-opacity=".34"/><stop offset="1" stop-color="#eb8290" stop-opacity="0"/></radialGradient>
+      <linearGradient id="girlHair" x1=".12" y1=".04" x2=".92" y2="1"><stop stop-color="#b979a0"/><stop offset=".18" stop-color="#713c62"/><stop offset=".5" stop-color="#482b50"/><stop offset=".82" stop-color="#2c1b39"/><stop offset="1" stop-color="#170f24"/></linearGradient>
+      <linearGradient id="girlHairGlint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd0e9" stop-opacity=".64"/><stop offset="1" stop-color="#a9568c" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="face">
+      <path d="M40 77c0-35 20-57 50-57s50 22 50 57v36c0 33-22 54-50 54s-50-21-50-54z" fill="url(#girlSkin)"/>
+      <path d="M44 117c8 22 25 38 46 42 22-4 39-20 46-42-2 29-21 50-46 50s-44-21-46-50z" fill="#743c50" opacity=".12"/>
+      <path d="M47 70c7-28 26-47 48-49 24-2 43 10 51 31-14-12-29-15-45-12-22 3-39 17-54 30z" fill="url(#girlSkinLight)"/>
+      <ellipse cx="61" cy="124" rx="17" ry="9" fill="url(#girlBlush)"/><ellipse cx="119" cy="124" rx="17" ry="9" fill="url(#girlBlush)"/>
+      <path d="M46 112q7 3 11 10M134 112q-7 3-11 10" fill="none" stroke="#fff2e7" stroke-width="1.4" stroke-linecap="round" opacity=".62"/>
+      <path class="human-hair-front" d="M37 78c1-43 21-67 54-67 31 0 51 22 53 60-12-4-23-12-31-25-10 14-27 24-50 28-9 2-18 3-26 4z" fill="url(#girlHair)"/>
+      <path class="human-hair-side" d="M43 68c-12 18-9 45-4 65 3 10 1 20-5 31 18-8 24-25 20-45l-3-43zM137 68c12 18 9 45 4 65-3 10-1 20 5 31-18-8-24-25-20-45l3-43z" fill="url(#girlHair)"/>
+      <path class="human-hair-strand" d="M43 106c2 22 2 39-5 53M137 106c-2 22-2 39 5 53" fill="none" stroke="#bd83a5" stroke-width="2.5" stroke-linecap="round" opacity=".62"/>
+      <path class="human-hair-strand" d="M45 85c4 20 5 43 1 63M135 84c-4 21-5 44-1 64" fill="none" stroke="url(#girlHairGlint)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <path class="human-hair-strand" d="M51 58c15-23 35-37 56-39-16 8-28 20-35 36M79 47c17-14 35-19 53-13" fill="none" stroke="url(#girlHairGlint)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <g class="expression-brows"><g class="brows"><path d="M50 93q13-11 28-1M101 92q15-10 29 2" fill="none" stroke="#593b4a" stroke-width="4" stroke-linecap="round"/></g></g>
+      <path d="M57 99q10-7 21 0M102 98q10-7 21 1" fill="none" stroke="#fff4eb" stroke-width="1.4" stroke-linecap="round" opacity=".62"/>
+      <g class="expression-eyes"><g class="eyes">
+      <g class="eye"><path d="M58 105q10-9 20 0-10 8-20 0z" fill="#fff"/><g class="iris"><circle cx="69" cy="105" r="4.2" fill="#80624f"/><circle cx="70" cy="105" r="2.1" fill="#241d2b"/></g></g>
+      <g class="eye"><path d="M102 105q10-9 20 0-10 8-20 0z" fill="#fff"/><g class="iris"><circle cx="113" cy="105" r="4.2" fill="#80624f"/><circle cx="114" cy="105" r="2.1" fill="#241d2b"/></g></g>
+      </g></g>
+      <path d="M57 104q10-8 21-1M102 103q10-7 21 1" fill="none" stroke="#39273a" stroke-width="1.7" stroke-linecap="round" opacity=".66"/>
+      <path d="M90 104q-2 15-8 21 7 4 14 0" fill="none" stroke="#bd806c" stroke-width="2.3"/>
+      <path d="M91 108q-1 10-5 15" fill="none" stroke="#fff2e4" stroke-width="1.2" stroke-linecap="round" opacity=".76"/>
+      <ellipse cx="90" cy="127" rx="5" ry="2.2" fill="#9c594f" opacity=".14"/>
+      <path class="mouth-closed" d="M77 137q6-4 13 0 7-4 13 0-13 11-26 0z" fill="#b54d68"/>
+      <g class="mouth-open"><path d="M77 136q13-7 26 0-1 13-13 14-12-1-13-14z" fill="#71334b"/><path d="M80 136q10-5 20 0l-2 4H82z" fill="#fff0df"/><path d="M84 146q6-4 12 0-6 5-12 0z" fill="#d66e79"/></g>
+      <path d="M81 135q9-4 18 0" fill="none" stroke="#ffe8dc" stroke-width="1" stroke-linecap="round" opacity=".82"/>
+    </g>
+  </svg>
+  <script>
+    (function () {
+      var states = ['idle', 'listening', 'thinking', 'speaking'];
+      window.setGeneralOverlayAvatar = function (style, state) {
+        var selectedStyle = ['orb', 'boy', 'girl'].indexOf(style) >= 0 ? style : 'character';
+        var selectedState = states.indexOf(state) >= 0 ? state : 'idle';
+        document.body.className = 'avatar-' + selectedStyle + ' ' + selectedState;
+        window.setGeneralOverlayAvatarExpression(currentExpression);
+      };
+      var expressions = ['neutral', 'curious', 'warm', 'concerned', 'excited'];
+      var currentExpression = 'neutral';
+      window.setGeneralOverlayAvatarExpression = function (expression) {
+        currentExpression = expressions.indexOf(expression) >= 0 ? expression : 'neutral';
+        document.body.classList.remove('expression-neutral', 'expression-curious', 'expression-warm', 'expression-concerned', 'expression-excited');
+        document.body.classList.add('expression-' + currentExpression);
+      };
+      var speechText = '';
+      window.setNativeVoiceState = function (state) {
+        var nextState = String(state || 'IDLE').toUpperCase();
+        var mappedState = nextState === 'SPEAKING' ? 'speaking' :
+          (nextState === 'PROCESSING' || nextState === 'THINKING') ? 'thinking' :
+          (nextState === 'LISTENING' || nextState === 'LIVE_LISTENING' || nextState === 'WAKE_DETECTED') ? 'listening' : 'idle';
+        window.setGeneralOverlayAvatar(document.body.className.match(/\bavatar-(orb|boy|girl)\b/)?.[1] || 'character', mappedState);
+      };
+      window.onTtsSpeechText = function (text) {
+        speechText = String(text || '');
+        document.documentElement.style.setProperty('--avatar-mouth-width', '1');
+        window.setNativeVoiceState('SPEAKING');
+      };
+      window.onTtsWordBoundary = function (start, end) {
+        var word = speechText.slice(Math.max(0, Number(start) || 0), Math.max(1, Number(end) || 1)).toLowerCase();
+        var width = /[ouоу]/u.test(word) ? .82 : /[iey]/u.test(word) ? 1.12 : 1;
+        document.documentElement.style.setProperty('--avatar-mouth-width', String(width));
+      };
+      window.onTtsSpeechComplete = function () {
+        speechText = '';
+        document.documentElement.style.removeProperty('--avatar-mouth-width');
+        window.setNativeVoiceState('IDLE');
+      };
+      window.setGeneralOverlayAvatarColor = function (color) {
+        if (!/^#[0-9a-f]{6}$/i.test(color || '')) return;
+        var rgb = color.slice(1).match(/[a-f0-9]{2}/gi).map(function (value) { return parseInt(value, 16); });
+        var mix = function (target, amount) {
+          return '#' + rgb.map(function (channel) {
+            return Math.round(channel + (target - channel) * amount).toString(16).padStart(2, '0');
+          }).join('');
+        };
+        var stops = document.querySelectorAll('#orbGradient stop');
+        if (stops.length >= 5) {
+          stops[0].setAttribute('stop-color', mix(255, .82));
+          stops[1].setAttribute('stop-color', mix(255, .28));
+          stops[2].setAttribute('stop-color', color);
+          stops[3].setAttribute('stop-color', mix(0, .34));
+          stops[4].setAttribute('stop-color', mix(0, .78));
+        }
+        var glow = document.querySelectorAll('#orbGlow stop');
+        if (glow.length >= 2) {
+          glow[0].setAttribute('stop-color', color);
+          glow[1].setAttribute('stop-color', mix(255, .2));
+        }
+        document.documentElement.style.setProperty('--orb-color-light', mix(255, .5));
+      };
+      window.setGeneralOverlayAvatar('character', 'idle');
+    })();
+  </script>
+</body>
+</html>

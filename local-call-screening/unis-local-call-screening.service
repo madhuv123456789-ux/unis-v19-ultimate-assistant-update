@@ -1,0 +1,25 @@
+[Unit]
+Description=UNIS Local SIP Call Screening Assistant
+After=network-online.target asterisk.service ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=unis-call-screening
+Group=unis-call-screening
+WorkingDirectory=/opt/unis/local-call-screening
+EnvironmentFile=/etc/unis/local-call-screening.env
+ExecStart=/opt/unis/venv/bin/python /opt/unis/local-call-screening/assistant.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/unis/models
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

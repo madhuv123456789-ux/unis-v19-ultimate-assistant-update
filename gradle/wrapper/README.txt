@@ -1,0 +1,1 @@
+UNIS uses the local Gradle bootstrap scripts (gradlew/gradlew.bat) because the standard wrapper JAR is not bundled in this source package. First build requires internet access to download Gradle 8.7.2.

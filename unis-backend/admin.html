@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNIS Backend Admin - Temporary Tokens</title>
+<style>
+body{font-family:Inter,Arial,Helvetica,sans-serif;margin:18px;background:#f6f8fa;color:#0b2533}
+.container{max-width:780px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center}
+.box{background:#fff;border:1px solid #e2e8f0;padding:14px;border-radius:8px;margin-top:12px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=text],input[type=number]{flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:6px}
+button{padding:8px 12px;border-radius:6px;border:1px solid #2b6cb0;background:#2b6cb0;color:#fff}
+.tokenList{margin-top:10px}
+.tokenItem{padding:8px;border:1px solid #e2e8f0;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.small{font-size:12px;color:#475569}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h2>UNIS Admin — Temporary Tokens</h2>
+    <div class="small">Use your admin BACKEND_TOKEN to manage temporary tokens</div>
+  </div>
+
+  <div class="box">
+    <div class="small">Admin token (will be stored in session only)</div>
+    <div class="row" style="margin-top:8px">
+      <input id="adminToken" type="text" placeholder="Paste your BACKEND_TOKEN here">
+      <button id="saveAdmin">Save</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Create temporary token</h3>
+    <div class="row" style="margin-top:8px">
+      <input id="newToken" type="text" placeholder="(leave empty to auto-generate)">
+      <input id="ttl" type="number" value="3600" style="width:120px">
+      <button id="create">Create</button>
+    </div>
+    <div class="small" style="margin-top:8px">TTL seconds (min 60, max 604800 = 7 days)</div>
+  </div>
+
+  <div class="box">
+    <h3>Active temporary tokens</h3>
+    <div class="row"><button id="refresh">Refresh</button></div>
+    <div id="list" class="tokenList"></div>
+  </div>
+
+  <div class="box small">Note: Admin endpoints require the primary BACKEND_TOKEN. Temporary tokens are returned once on creation — copy them now.</div>
+</div>
+
+<script>
+const base = window.location.origin;
+function authHeader(){return {'Authorization': 'Bearer ' + (sessionStorage.getItem('unis_admin_token')||'')}}
+
+document.getElementById('saveAdmin').onclick = ()=>{
+  const v=document.getElementById('adminToken').value.trim();
+  if(!v){alert('Please paste your admin BACKEND_TOKEN');return}
+  sessionStorage.setItem('unis_admin_token',v);alert('Saved in sessionStorage');
+}
+
+document.getElementById('create').onclick = async ()=>{
+  const token=document.getElementById('newToken').value.trim()||null;
+  const ttl=Number(document.getElementById('ttl').value)||3600;
+  const body={}; if(token) body.token=token; body.ttlSeconds=ttl;
+  try{
+    const res=await fetch(base+'/admin/temp-token',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},authHeader()),body:JSON.stringify(body)});
+    const j=await res.json();
+    if(!res.ok) throw new Error(j && j.error? j.error : res.statusText);
+    alert('Temporary token created:\n'+j.token+'\nExpires: '+new Date(j.expiresAt).toLocaleString());
+    refreshList();
+  }catch(e){alert('Create failed: '+e.message)}
+}
+
+async function refreshList(){
+  const list=document.getElementById('list'); list.innerHTML='Loading...';
+  try{
+    const res=await fetch(base+'/admin/temp-tokens',{method:'GET',headers:authHeader()});
+    const j=await res.json(); if(!res.ok) throw new Error(j && j.error? j.error : res.statusText);
+    list.innerHTML=''; if(!j.tokens || !j.tokens.length) { list.innerHTML='<div class="small">No temporary tokens</div>'; return }
+    for(const t of j.tokens){
+      const div=document.createElement('div'); div.className='tokenItem';
+      const left=document.createElement('div');
+      const tokenLabel=document.createElement('strong'); tokenLabel.textContent=t.tokenMasked||'--';
+      const details=document.createElement('div'); details.className='small';
+      details.textContent='Expires: '+new Date(t.expiresAt).toLocaleString()+(t.note?' • '+t.note:'');
+      left.append(tokenLabel,details);
+      const btn=document.createElement('button'); btn.textContent='Revoke'; btn.onclick=async ()=>{
+        if(!confirm('Revoke this token?')) return;
+        try{
+          const r=await fetch(base+'/admin/temp-token',{method:'DELETE',headers:Object.assign({'Content-Type':'application/json'},authHeader()),body:JSON.stringify({token:prompt('Paste the exact token to revoke (full):')})});
+          const jr=await r.json(); if(!r.ok) throw new Error(jr && jr.error? jr.error : r.statusText);
+          alert('Revoked'); refreshList();
+        }catch(e){alert('Revoke failed: '+e.message)}
+      };
+      div.appendChild(left); div.appendChild(btn); list.appendChild(div);
+    }
+  }catch(e){list.innerHTML='<div class="small">Failed to load: '+e.message+'</div>'}
+}
+
+document.getElementById('refresh').onclick = refreshList;
+// Auto-refresh on load
+setTimeout(() => { if(sessionStorage.getItem('unis_admin_token')) refreshList(); }, 200);
+</script>
+</body>
+</html>

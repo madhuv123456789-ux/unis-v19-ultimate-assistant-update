@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            overflow: hidden;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        .assistant {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 116px;
+            height: 116px;
+            animation: assistantPulse 1.7s ease-in-out infinite;
+        }
+        .assistant-icon {
+            display: block;
+            width: 116px;
+            height: 116px;
+            overflow: visible;
+        }
+        .avatar-eye {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: avatarBlink 5.2s ease-in-out infinite;
+        }
+        .eye-right {
+            animation-delay: .12s;
+        }
+        .avatar-pupil {
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: transform 120ms ease-out;
+        }
+        .avatar-mouth {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: avatarMouth 2.8s ease-in-out infinite;
+        }
+        @keyframes assistantPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.055); }
+        }
+        @keyframes avatarBlink {
+            0%, 93%, 100% { transform: scaleY(1); }
+            95%, 97% { transform: scaleY(.08); }
+        }
+        @keyframes avatarMouth {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(.88); }
+        }
+        @keyframes avatarTap {
+            0% { transform: scale(1); }
+            45% { transform: scale(.88, 1.08); }
+            100% { transform: scale(1); }
+        }
+        .assistant.interacting .assistant-icon {
+            animation: avatarTap 320ms ease-out;
+        }
+        body.replay-intro .assistant {
+            animation: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="stage">
+            <div class="assistant">
+                <svg class="assistant-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="UNIS water drop avatar">
+                    <defs>
+                        <radialGradient id="overlayHeadGradient" cx="30%" cy="25%" r="75%">
+                            <stop offset="0%" stop-color="#60a5fa"/>
+                            <stop offset="45%" stop-color="#2563eb"/>
+                            <stop offset="100%" stop-color="#101827"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M50 7 C50 7 87 49 87 65 A37 37 0 1 1 13 65 C13 49 50 7 50 7 Z" fill="url(#overlayHeadGradient)"/>
+                    <path d="M42 19 C42 19 25 50 29 65 C24 54 27 30 42 19 Z" fill="#ffffff" opacity="0.32"/>
+                    <g class="avatar-eye eye-left"><ellipse cx="36" cy="58" rx="8" ry="6.5" fill="#ffffff"/><g class="avatar-pupil"><circle cx="36" cy="58" r="3.8" fill="#07111f"/><circle cx="35" cy="57" r="1.3" fill="#ffffff"/></g></g>
+                    <g class="avatar-eye eye-right"><ellipse cx="64" cy="58" rx="8" ry="6.5" fill="#ffffff"/><g class="avatar-pupil"><circle cx="64" cy="58" r="3.8" fill="#07111f"/><circle cx="63" cy="57" r="1.3" fill="#ffffff"/></g></g>
+                    <path class="avatar-mouth" d="M37 72 Q50 82 63 72 Q50 88 37 72 Z" fill="#07111f"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            if (new URLSearchParams(window.location.search).get('compact') === '1') {
+                document.body.classList.add('compact');
+            }
+
+            var stage = document.querySelector('.stage');
+            if (!stage) return;
+            var assistant = document.querySelector('.assistant');
+            var pupils = document.querySelectorAll('.avatar-pupil');
+
+            if (window.UNISIntroBridge && window.UNISIntroBridge.onIntroReady) {
+                window.UNISIntroBridge.onIntroReady();
+            }
+
+            window.replayWakeIntro = function () {
+                document.body.classList.add('replay-intro');
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        document.body.classList.remove('replay-intro');
+                    });
+                });
+            };
+
+            function reveal() {
+                if (window.UNISIntroBridge && window.UNISIntroBridge.onAvatarTap) {
+                    window.UNISIntroBridge.onAvatarTap();
+                }
+            }
+
+            stage.addEventListener('pointermove', function (event) {
+                var bounds = stage.getBoundingClientRect();
+                var offsetX = Math.max(-1, Math.min(1, (event.clientX - bounds.left - bounds.width / 2) / (bounds.width / 2)));
+                var offsetY = Math.max(-1, Math.min(1, (event.clientY - bounds.top - bounds.height / 2) / (bounds.height / 2)));
+                pupils.forEach(function (pupil) {
+                    pupil.style.transform = 'translate(' + (offsetX * 1.6) + 'px,' + (offsetY * 1.2) + 'px)';
+                });
+            });
+            stage.addEventListener('pointerleave', function () {
+                pupils.forEach(function (pupil) { pupil.style.transform = ''; });
+            });
+            stage.addEventListener('pointerdown', function () {
+                if (!assistant) return;
+                assistant.classList.add('interacting');
+                window.setTimeout(function () { assistant.classList.remove('interacting'); }, 340);
+            });
+            stage.addEventListener('click', reveal);
+            stage.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') reveal();
+            });
+        })();
+    </script>
+</body>
+</html>

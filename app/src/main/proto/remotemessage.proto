@@ -1,0 +1,32 @@
+syntax = "proto3";
+package remote;
+
+option java_package = "com.unis.assistant.tv.remote";
+option java_outer_classname = "RemoteProto";
+option java_multiple_files = true;
+option optimize_for = LITE_RUNTIME;
+
+message RemoteDeviceInfo {
+  string model = 1;
+  string vendor = 2;
+  int32 unknown1 = 3;
+  string unknown2 = 4;
+  string package_name = 5;
+  string app_version = 6;
+}
+
+message RemoteConfigure {
+  int32 code1 = 1;
+  RemoteDeviceInfo device_info = 2;
+}
+
+message RemoteSetActive { int32 active = 1; }
+message RemoteStart { bool started = 1; }
+message RemoteAppLinkLaunchRequest { string app_link = 1; }
+
+message RemoteMessage {
+  RemoteConfigure remote_configure = 1;
+  RemoteSetActive remote_set_active = 2;
+  RemoteStart remote_start = 40;
+  RemoteAppLinkLaunchRequest remote_app_link_launch_request = 90;
+}

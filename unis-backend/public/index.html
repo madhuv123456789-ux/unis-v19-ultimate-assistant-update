@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="UNIS Assistant service status and API information.">
+  <meta name="theme-color" content="#07111c">
+  <title>UNIS Assistant</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #07111c; color: #effaff; }
+    body { box-sizing: border-box; display: grid; min-height: 100vh; margin: 0; padding: 24px; place-items: center; }
+    main { width: min(100%, 620px); padding: 36px; border: 1px solid #17384e; border-radius: 20px; background: #0a1724; }
+    h1 { margin-top: 0; color: #58e7ff; }
+    p { line-height: 1.6; color: #c4d8e5; }
+    a { color: #58e7ff; }
+    .status { display: inline-flex; align-items: center; gap: 9px; margin: 12px 0; color: #a8f2cc; font-weight: 700; }
+    .status::before { width: 9px; height: 9px; border-radius: 50%; background: currentColor; content: ""; }
+    code { padding: 3px 7px; border-radius: 5px; background: #132638; color: #effaff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UNIS Assistant</h1>
+    <p class="status">Backend service online</p>
+    <p>This hostname provides the UNIS Assistant API. Use the UNIS app to access the assistant.</p>
+    <p>Health check: <a href="/health"><code>/health</code></a></p>
+  </main>
+</body>
+</html>

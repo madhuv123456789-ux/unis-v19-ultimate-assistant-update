@@ -1,0 +1,51 @@
+name: GitHub Workspace Backend
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Background action to run'
+        required: true
+        type: choice
+        options: [health-check, process-work, generate-report]
+  repository_dispatch:
+    types: [workspace-process]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: github-workspace-backend
+  cancel-in-progress: true
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate GitHub context
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ACTION_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.action || 'repository-dispatch' }}
+        run: |
+          test -n "$GITHUB_REPOSITORY"
+          test -n "$ACTION_INPUT"
+          printf 'Repository=%s\nAction=%s\n' "$GITHUB_REPOSITORY" "$ACTION_INPUT"
+      - name: Run business logic
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ACTION_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.action || 'repository-dispatch' }}
+        run: |
+          node -e "const fs=require('fs'); const action=process.env.ACTION_INPUT || 'repository-dispatch'; console.log('Action:', action); console.log('Repository:', process.env.GITHUB_REPOSITORY); fs.writeFileSync('/tmp/github-workspace-result.json', JSON.stringify({action, completedAt:new Date().toISOString()}));"
+      - name: Publish workflow result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-workspace-result
+          path: /tmp/github-workspace-result.json
+          if-no-files-found: error

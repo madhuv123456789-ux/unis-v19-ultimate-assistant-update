@@ -1,0 +1,6 @@
+﻿allprojects {
+    plugins.withType(org.gradle.api.plugins.ExtensionAware) { }
+    pluginManager.whenPluginAdded { p ->
+        println "PLUGIN_ADDED: ${p.class.name}"
+    }
+}

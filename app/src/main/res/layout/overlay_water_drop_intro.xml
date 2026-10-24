@@ -1,0 +1,104 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/waterDropIntroRoot"
+    android:layout_width="180dp"
+    android:layout_height="164dp"
+    android:background="@android:color/transparent"
+    android:clipChildren="true"
+    android:clipToPadding="true"
+    android:contentDescription="UNIS animated water-drop assistant"
+    android:focusable="true"
+    android:clickable="true"
+    android:visibility="gone">
+
+    <com.unis.assistant.WaterDropWaveView
+        android:id="@+id/waterDropWave"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:translationY="40dp"
+        android:contentDescription=""
+        android:importantForAccessibility="no" />
+
+    <FrameLayout
+        android:id="@+id/waterDropCharacter"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="0dp"
+        android:background="@android:color/transparent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <ImageView
+            android:id="@+id/waterDropAvatar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="UNIS water-drop avatar"
+            android:importantForAccessibility="yes"
+            android:src="@drawable/water_drop_avatar"
+            android:scaleType="fitCenter" />
+
+        <com.unis.assistant.WaterDropAuraView
+            android:id="@+id/waterDropAura"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription=""
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/avatarBrowLeft"
+            android:layout_width="15dp"
+            android:layout_height="5dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="27dp"
+            android:contentDescription=""
+            android:importantForAccessibility="no"
+            android:src="@drawable/water_drop_brow" />
+
+        <ImageView
+            android:id="@+id/avatarBrowRight"
+            android:layout_width="15dp"
+            android:layout_height="5dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="49dp"
+            android:layout_marginTop="27dp"
+            android:contentDescription=""
+            android:importantForAccessibility="no"
+            android:src="@drawable/water_drop_brow" />
+
+        <ImageView
+            android:id="@+id/avatarEyeLeft"
+            android:layout_width="15dp"
+            android:layout_height="12dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="33dp"
+            android:contentDescription=""
+            android:importantForAccessibility="no"
+            android:src="@drawable/water_drop_eye" />
+
+        <ImageView
+            android:id="@+id/avatarEyeRight"
+            android:layout_width="15dp"
+            android:layout_height="12dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="49dp"
+            android:layout_marginTop="33dp"
+            android:contentDescription=""
+            android:importantForAccessibility="no"
+            android:src="@drawable/water_drop_eye" />
+
+        <ImageView
+            android:id="@+id/avatarMouth"
+            android:layout_width="24dp"
+            android:layout_height="12dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="45dp"
+            android:contentDescription=""
+            android:importantForAccessibility="no"
+            android:src="@drawable/water_drop_mouth"
+            android:visibility="visible" />
+    </FrameLayout>
+
+</FrameLayout>

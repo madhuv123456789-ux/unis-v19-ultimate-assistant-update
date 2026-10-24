@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="unis_secure_blob.xml" requireFlags="clientSideEncryption" />
+    <exclude domain="file" path="datastore/ai_call_handling.preferences_pb" />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="file" path="local-ai/" />
+</full-backup-content>

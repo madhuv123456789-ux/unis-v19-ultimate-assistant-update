@@ -1,0 +1,13 @@
+; Include these contexts from the PJSIP trunk and owner endpoint configuration.
+[from-sip-trunk-unis]
+exten => _X!,1,NoOp(UNIS local call screening)
+ same => n,Stasis(unis-local-screening)
+ same => n,Hangup()
+exten => s,1,NoOp(UNIS local call screening)
+ same => n,Stasis(unis-local-screening)
+ same => n,Hangup()
+
+; Example PJSIP dialplan context for an owner extension, if required.
+[unis-owner]
+exten => _X!,1,Dial(PJSIP/${EXTEN},30)
+ same => n,Hangup()

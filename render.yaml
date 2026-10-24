@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: unis-ai-backend
+    runtime: docker
+    plan: free
+    rootDir: unis-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BIND_HOST
+        value: 0.0.0.0
+      - key: VOIP_ENABLED
+        value: "false"
+      - key: LOCAL_AI_PROVIDER
+        value: none
+      - key: AI_PRIMARY_PROVIDER
+        value: ""
+      - key: CORS_ORIGINS
+        value: ""
+      - key: GEMINI_FALLBACK_ON_PROVIDER_FAILURE
+        value: "false"
+      - key: BACKEND_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLOUDFLARE_AI_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_API_TOKEN
+        sync: false
+      - key: AZURE_AI_ENDPOINT
+        sync: false
+      - key: AZURE_AI_DEPLOYMENT
+        sync: false
+      - key: AZURE_AI_API_KEY
+        sync: false

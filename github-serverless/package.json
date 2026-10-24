@@ -1,0 +1,21 @@
+{
+  "name": "github-serverless-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static GitHub Pages application using GitHub OAuth, REST API, Releases, and Actions.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env server.js",
+    "test": "node --test test/*.test.js",
+    "check": "node --check server.js && node --check public/app.js && node --check scripts/build-config.mjs && node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@octokit/rest": "^22.0.0",
+    "@octokit/request-error": "^7.0.0",
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
