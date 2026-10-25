@@ -1,6 +1,11 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { IDENTITY_INSTRUCTION, getIdentityResponse } = require('../assistant-identity');
+const {
+  IDENTITY_INSTRUCTION,
+  getIdentityInstruction,
+  getIdentityResponse,
+  normalizeAssistantName
+} = require('../assistant-identity');
 
 test('answers identity and developer questions with the UNIS project facts', () => {
   assert.equal(getIdentityResponse('Who are you?'), 'I’m UNIS, your personal AI assistant.');
@@ -43,6 +48,19 @@ test('uses the selected voice gender for Telugu self-identification', () => {
     getIdentityResponse('మీరు ఎవరు?', 'te-IN'),
     'నేను UNIS, మీ వ్యక్తిగత AI సహాయకురాలిని.'
   );
+});
+
+test('uses a validated custom display name without changing developer identity', () => {
+  assert.equal(getIdentityResponse('Who are you?', 'en-US', undefined, 'Lilis'), 'I’m Lilis, your personal AI assistant.');
+  assert.equal(
+    getIdentityResponse('Who developed you?', 'en-US', undefined, 'Lilis'),
+    'I’m Lilis, developed by Madhu Veeragattu at Anithyagah Tech Solutions.'
+  );
+  assert.match(getIdentityResponse('మీరు ఎవరు?', 'te-IN', 2, 'Lilis'), /నేను Lilis/u);
+  assert.equal(normalizeAssistantName('  Lilis   Assistant  '), 'Lilis Assistant');
+  assert.equal(normalizeAssistantName('x'.repeat(31)), 'UNIS');
+  assert.match(getIdentityInstruction('Lilis'), /"Lilis"/u);
+  assert.match(getIdentityInstruction('Lilis'), /UNIS app was developed/u);
 });
 
 test('does not intercept ordinary questions or expose provider identity in its guidance', () => {

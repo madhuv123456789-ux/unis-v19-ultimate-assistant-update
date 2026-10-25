@@ -1,5 +1,5 @@
 const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const { IDENTITY_INSTRUCTION } = require('./assistant-identity');
+const { getIdentityInstruction, normalizeAssistantName } = require('./assistant-identity');
 
 function createCloudflareWorkersAiProvider({
   accountId = '',
@@ -25,14 +25,15 @@ function createCloudflareWorkersAiProvider({
     return '';
   }
 
-  function buildMessages({ message, history = [], language = 'auto' }) {
+  function buildMessages({ message, history = [], language = 'auto', assistantName = 'UNIS' }) {
+    const displayName = normalizeAssistantName(assistantName);
     const locale = String(language || 'auto').trim();
     const languageInstruction = locale.toLowerCase() === 'auto'
       ? 'Reply in the same language and script as the user.'
       : `Reply in language ${locale}.`;
     const messages = [{
       role: 'system',
-      content: `You are UNIS, a helpful mobile assistant. Be accurate and concise. Do not claim to have performed device actions. ${IDENTITY_INSTRUCTION} ${languageInstruction}`
+      content: `You are ${JSON.stringify(displayName)}, a helpful mobile assistant. Be accurate and concise. Do not claim to have performed device actions. ${getIdentityInstruction(displayName)} ${languageInstruction}`
     }];
     for (const item of Array.isArray(history) ? history.slice(-12) : []) {
       const role = item?.role === 'assistant' || item?.role === 'model'

@@ -25,6 +25,7 @@ test('sends an authenticated, language-aware Workers AI chat request', async () 
   const result = await provider.ask({
     message: 'Hello',
     language: 'en-US',
+    assistantName: 'Lilis',
     history: [{ role: 'user', text: 'Earlier question' }, { role: 'model', text: 'Earlier answer' }]
   });
 
@@ -34,6 +35,8 @@ test('sends an authenticated, language-aware Workers AI chat request', async () 
   const body = JSON.parse(requestInit.body);
   assert.deepEqual(body.messages.map(item => item.role), ['system', 'user', 'assistant', 'user']);
   assert.match(body.messages[0].content, /language en-US/);
+  assert.match(body.messages[0].content, /"Lilis"/u);
+  assert.doesNotMatch(body.messages[0].content, /You are UNIS/u);
   assert.match(body.messages[0].content, /Madhu Veeragattu at Anithyagah Tech Solutions/);
   assert.match(body.messages[0].content, /Do not substitute the underlying AI model/u);
   assert.match(body.messages[0].content, /Never identify yourself as Meta AI/u);

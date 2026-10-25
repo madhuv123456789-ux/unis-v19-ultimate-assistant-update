@@ -166,7 +166,7 @@ test('chat endpoint reports Gemini when its fallback answers the request', async
   assert.equal(body.provider, 'gemini');
 });
 
-test('chat identity routes identify as UNIS without exposing the provider', async t => {
+test('chat identity routes use the configured display name without exposing the provider', async t => {
   const server = await startServer();
   t.after(() => server.close());
   const initialOutboundRequestCount = outboundRequests.length;
@@ -178,38 +178,39 @@ test('chat identity routes identify as UNIS without exposing the provider', asyn
   const chatResponse = await request(server, '/api/chat', {
     method: 'POST',
     headers: authHeaders,
-    body: JSON.stringify({ message: 'Are you Meta AI?', language: 'en-US' })
+    body: JSON.stringify({ message: 'Are you Meta AI?', language: 'en-US', assistantName: 'Lilis' })
   });
   assert.equal(chatResponse.status, 200);
   const chatBody = JSON.parse(chatResponse.body);
   assert.equal(chatBody.provider, 'unis');
-  assert.match(chatBody.text, /I’m UNIS/u);
+  assert.equal(chatBody.text, 'I’m Lilis, your personal AI assistant.');
   assert.doesNotMatch(chatBody.text, /Meta AI/u);
 
   const streamResponse = await request(server, '/api/chat/stream', {
     method: 'POST',
     headers: authHeaders,
-    body: JSON.stringify({ message: 'మీ డెవలపర్ ఎవరు?', language: 'te-IN' })
+    body: JSON.stringify({ message: 'మీ డెవలపర్ ఎవరు?', language: 'te-IN', assistantName: 'Lilis' })
   });
   assert.equal(streamResponse.status, 200);
   assert.match(streamResponse.headers['content-type'], /text\/event-stream/u);
   assert.match(streamResponse.body, /Anithyagah Tech Solutions/u);
+  assert.match(streamResponse.body, /Lilis/u);
 
   const orchestrationResponse = await request(server, '/api/ai/orchestrate', {
     method: 'POST',
     headers: authHeaders,
-    body: JSON.stringify({ message: 'Who are you?', language: 'en-US' })
+    body: JSON.stringify({ message: 'Who are you?', language: 'en-US', assistantName: 'Lilis' })
   });
   assert.equal(orchestrationResponse.status, 200);
-  assert.match(JSON.parse(orchestrationResponse.body).answer, /I’m UNIS/u);
+  assert.match(JSON.parse(orchestrationResponse.body).answer, /I’m Lilis/u);
 
   const liveResponse = await request(server, '/api/live/chat', {
     method: 'POST',
     headers: authHeaders,
-    body: JSON.stringify({ message: 'Who are you?', language: 'en-US' })
+    body: JSON.stringify({ message: 'Who are you?', language: 'en-US', assistantName: 'Lilis' })
   });
   assert.equal(liveResponse.status, 200);
-  assert.match(JSON.parse(liveResponse.body).text, /I’m UNIS/u);
+  assert.match(JSON.parse(liveResponse.body).text, /I’m Lilis/u);
   assert.equal(outboundRequests.length, initialOutboundRequestCount);
 });
 

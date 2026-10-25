@@ -22,7 +22,13 @@ const { createLmStudioProvider } = require('./lmstudio-provider');
 const { createTwilioVoiceRouter } = require('./twilio-voice');
 const { attachTwilioMediaStream } = require('./twilio-media-stream');
 const { attachVoipSignaling, createVoipDeviceRegistry } = require('./voip-signaling');
-const { IDENTITY_INSTRUCTION, getIdentityResponse, normalizeVoiceGender } = require('./assistant-identity');
+const {
+  IDENTITY_INSTRUCTION,
+  getIdentityInstruction,
+  getIdentityResponse,
+  normalizeAssistantName,
+  normalizeVoiceGender
+} = require('./assistant-identity');
 
 const app = express();
 app.disable('x-powered-by');
@@ -774,8 +780,9 @@ function isLiveOutputTranscriptionFinal(transcription, turnComplete) {
     (transcription?.finished === undefined && turnComplete === true);
 }
 
-function buildLiveAudioSystemInstruction(language) {
+function buildLiveAudioSystemInstruction(language, assistantName = 'UNIS') {
   const normalizedLanguage = normalizeLanguageTag(language);
+  const displayName = normalizeAssistantName(assistantName);
   const languageInstruction = normalizedLanguage === 'auto'
     ? 'Reply in the language the user is speaking, follow explicit language requests, and stay consistent until asked to switch.'
     : `Reply in ${
@@ -788,8 +795,8 @@ function buildLiveAudioSystemInstruction(language) {
     } unless the user asks to switch languages.`;
 
   return [
-    'You are UNIS, a warm, attentive assistant having a natural, continuous spoken conversation.',
-    IDENTITY_INSTRUCTION,
+    `You are ${JSON.stringify(displayName)}, a warm, attentive assistant having a natural, continuous spoken conversation.`,
+    getIdentityInstruction(displayName),
     languageInstruction,
     'Use the recent conversation as context: understand follow-up questions, resolve references from what was already said, remember preferences the user stated, and do not restart or repeat explanations.',
     'Listen to the complete user utterance before deciding what they want. Do not answer isolated words, sentence fragments, or brief pauses as separate requests; use the surrounding words and conversation to infer the intended request.',
@@ -930,6 +937,7 @@ function attachLiveAudio(server) {
       }
       starting = true;
       const language = normalizeLanguageTag(payload.language);
+      const assistantName = normalizeAssistantName(payload.assistantName);
       const voiceGender = ['male', 'female'].includes(payload.voiceGender) ? payload.voiceGender : 'female';
       const voiceName = voiceGender === 'male' ? 'Puck' : 'Kore';
       const ai = new GoogleGenAI({
@@ -958,7 +966,7 @@ function attachLiveAudio(server) {
               },
               activityHandling: 'START_OF_ACTIVITY_INTERRUPTS'
             },
-            systemInstruction: buildLiveAudioSystemInstruction(language)
+            systemInstruction: buildLiveAudioSystemInstruction(language, assistantName)
           },
           callbacks: {
             onmessage(message) {
@@ -1277,7 +1285,8 @@ app.post('/api/live/chat', rateLimit, recordAiExchange, async (req, res) => {
   if (!message) return res.status(400).json({ error: 'Message is required' });
   const voiceGender = normalizeVoiceGender(req.body.voiceGender);
   if (voiceGender === null) return res.status(400).json({ error: 'voiceGender must be auto, female, or male' });
-  const identityAnswer = getIdentityResponse(message, normalizeLanguageTag(req.body.language), voiceGender);
+  const assistantName = normalizeAssistantName(req.body.assistantName);
+  const identityAnswer = getIdentityResponse(message, normalizeLanguageTag(req.body.language), voiceGender, assistantName);
   if (identityAnswer) {
     return res.json({
       ok: true,
@@ -1295,7 +1304,8 @@ app.post('/api/live/chat', rateLimit, recordAiExchange, async (req, res) => {
       webSearch: Boolean(req.body.webSearch),
       language: normalizeLanguageTag(req.body.language),
       model: String(req.body.model || GEMINI_LIVE_MODEL).trim() || GEMINI_LIVE_MODEL,
-      systemInstruction: `You are UNIS in a natural spoken conversation. ${IDENTITY_INSTRUCTION} Reply in the user's language unless they request another. Be warm and engaged, adapt to the user's stated preferences, and offer one relevant next step when useful without assuming personal facts. Give the direct answer first, explain important names and ideas clearly, ask one concise follow-up only when needed, and use available search grounding for factual claims. Never invent sources; provide direct source links when available.`
+      systemInstruction: `You are ${JSON.stringify(assistantName)} in a natural spoken conversation. ${getIdentityInstruction(assistantName)} Reply in the user's language unless they request another. Be warm and engaged, adapt to the user's stated preferences, and offer one relevant next step when useful without assuming personal facts. Give the direct answer first, explain important names and ideas clearly, ask one concise follow-up only when needed, and use available search grounding for factual claims. Never invent sources; provide direct source links when available.`,
+      assistantName
     });
     res.json({ ok: true, provider: 'gemini-live', model: result.model, sessionId: String(req.body.sessionId || ''), text: result.text });
   } catch (error) {
@@ -2064,7 +2074,8 @@ class HybridAIOrchestrator {
         onlineConfidence: Number(onlineResult?.confidence || 0),
         offlineTiming: offlineResult?.metadata?.timing || null
       },
-      requestId: context.requestId
+      requestId: context.requestId,
+      assistantName: context.assistantName
     }, { requestId: context.requestId, language: context.language });
   }
 
@@ -2225,7 +2236,7 @@ async function buildLocalAiResponse(provider, context) {
   }
 }
 
-async function buildAzureFoundryResponse(payload, { message, requestId, language, intent }) {
+async function buildAzureFoundryResponse(payload, { message, requestId, language, intent, assistantName }) {
   if (!AZURE_AI_CONFIGURED) {
     return normalizeUnifiedResponse({
       success: false,
@@ -2245,7 +2256,8 @@ async function buildAzureFoundryResponse(payload, { message, requestId, language
     const result = await azureFoundryProvider.ask({
       message,
       history: payload.history || [],
-      language
+      language,
+      assistantName
     });
     const elapsedMs = Math.round(performance.now() - startedAt);
     emitAiEvent('ONLINE_REQUEST_COMPLETED', { requestId, provider: 'azure-foundry', success: true });
@@ -2290,7 +2302,7 @@ async function buildAzureFoundryResponse(payload, { message, requestId, language
   }
 }
 
-async function buildCloudflareWorkersAiResponse(payload, { message, requestId, language, intent }) {
+async function buildCloudflareWorkersAiResponse(payload, { message, requestId, language, intent, assistantName }) {
   if (!CLOUDFLARE_AI_CONFIGURED) {
     return normalizeUnifiedResponse({
       success: false,
@@ -2310,7 +2322,8 @@ async function buildCloudflareWorkersAiResponse(payload, { message, requestId, l
     const result = await cloudflareWorkersAiProvider.ask({
       message,
       history: payload.history || [],
-      language
+      language,
+      assistantName
     });
     const elapsedMs = Math.round(performance.now() - startedAt);
     emitAiEvent('ONLINE_REQUEST_COMPLETED', { requestId, provider: result.provider, success: true });
@@ -2404,6 +2417,7 @@ async function buildGeminiResponse(payload = {}, { forceGemini = false } = {}) {
     payload.language || payload.locale || 'en-US',
     payload.history
   );
+  const assistantName = normalizeAssistantName(payload.assistantName);
   const intent = classifyRequest(message, payload);
 
   if (!message) {
@@ -2417,7 +2431,7 @@ async function buildGeminiResponse(payload = {}, { forceGemini = false } = {}) {
     }, { requestId, language });
   }
 
-  const identityAnswer = getIdentityResponse(message, language, payload.voiceGender);
+  const identityAnswer = getIdentityResponse(message, language, payload.voiceGender, assistantName);
   if (identityAnswer) {
     return normalizeUnifiedResponse({
       success: true,
@@ -2436,13 +2450,14 @@ async function buildGeminiResponse(payload = {}, { forceGemini = false } = {}) {
       history: payload.history || [],
       language,
       intent,
-      requestId
+      requestId,
+      assistantName
     });
   }
 
   if (!forceGemini && AI_PROVIDER !== 'gemini'
     && (CLOUDFLARE_AI_SETTINGS_PRESENT || AZURE_AI_SETTINGS_PRESENT)) {
-    return buildConfiguredOnlineResponse(payload, { message, requestId, language, intent });
+    return buildConfiguredOnlineResponse(payload, { message, requestId, language, intent, assistantName });
   }
 
   if (!GEMINI_API_KEY) {
@@ -2468,7 +2483,8 @@ async function buildGeminiResponse(payload = {}, { forceGemini = false } = {}) {
       language,
       GEMINI_MODEL,
       Boolean(payload.liveMode),
-      requestId
+      requestId,
+      assistantName
     );
     console.info(`[UNIS_TRACE][${requestId}] Gemini response received elapsedMs=${Math.round(performance.now() - geminiStartedAt)} attempts=${result.attempts} model=${result.model}`);
     emitAiEvent('ONLINE_REQUEST_COMPLETED', { requestId, provider: 'gemini', success: true });
@@ -2529,8 +2545,8 @@ function getGeminiCandidateModels(preferredModel, extras = []) {
   return chosen;
 }
 
-async function callGemini(message, history, webSearch, language, model = GEMINI_MODEL, liveMode = false, requestId = '') {
-  const payload = geminiPayload(message, history, webSearch, language, liveMode);
+async function callGemini(message, history, webSearch, language, model = GEMINI_MODEL, liveMode = false, requestId = '', assistantName = 'UNIS') {
+  const payload = geminiPayload(message, history, webSearch, language, liveMode, assistantName);
   const traceId = typeof requestId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(requestId) ? requestId : '';
   const candidateModels = getGeminiCandidateModels(model, [GEMINI_FALLBACK_MODEL]);
   let candidateIndex = 0;
@@ -2616,7 +2632,7 @@ async function callGemini(message, history, webSearch, language, model = GEMINI_
   throw new Error('Gemini request failed');
 }
 
-async function callGeminiInteraction({ prompt, history = [], webSearch = false, language = 'en-us', model = GEMINI_CONTENT_MODEL, systemInstruction, imageData, mediaType, imageDataList = [] }) {
+async function callGeminiInteraction({ prompt, history = [], webSearch = false, language = 'en-us', model = GEMINI_CONTENT_MODEL, systemInstruction, imageData, mediaType, imageDataList = [], assistantName = 'UNIS' }) {
   const text = typeof prompt === 'string' ? prompt.trim() : '';
   if (!text) throw new Error('Prompt is required');
 
@@ -2630,8 +2646,8 @@ async function callGeminiInteraction({ prompt, history = [], webSearch = false, 
       ? imageDataList
       : (imageData ? [{ data: imageData, mediaType }] : []);
     const payload = visionImages.length
-      ? geminiVisionPayload(text, visionImages, language, history)
-      : geminiPayload(text, history, webSearch, language);
+      ? geminiVisionPayload(text, visionImages, language, history, assistantName)
+      : geminiPayload(text, history, webSearch, language, false, assistantName);
     if (systemInstruction) {
       payload.systemInstruction = { parts: [{ text: String(systemInstruction) }] };
     }
@@ -2733,6 +2749,7 @@ function chatResponseCacheKey(chat = {}) {
     message: String(chat.message || '').trim(),
     history,
     language: normalizeLanguageTag(chat.language || 'auto'),
+    assistantName: normalizeAssistantName(chat.assistantName),
     webSearch: Boolean(chat.webSearch),
     liveMode: Boolean(chat.liveMode),
     model: String(chat.model || '').trim(),
@@ -2807,10 +2824,19 @@ function validateChatBody(req, res) {
     res.status(400).json({ error: 'sessionId is too long' });
     return null;
   }
-  return { message, history: req.body.history, webSearch: Boolean(req.body.webSearch), liveMode: Boolean(req.body.liveMode), voiceGender, language, sessionId };
+  return {
+    message,
+    history: req.body.history,
+    webSearch: Boolean(req.body.webSearch),
+    liveMode: Boolean(req.body.liveMode),
+    voiceGender,
+    language,
+    sessionId,
+    assistantName: normalizeAssistantName(req.body.assistantName)
+  };
 }
 
-function geminiPayload(message, history, webSearch, language = 'auto', liveMode = false) {
+function geminiPayload(message, history, webSearch, language = 'auto', liveMode = false, assistantName = 'UNIS') {
   const contents = historyToContents(history);
   const last = contents[contents.length - 1];
   if (!(last && last.role === 'user' && last.parts?.[0]?.text === message)) {
@@ -2835,10 +2861,11 @@ function geminiPayload(message, history, webSearch, language = 'auto', liveMode 
   const evidenceInstruction = webSearch
     ? 'Use Google Search evidence for factual or current claims. Never invent citations or URLs. Include a concise Sources section with direct links when grounding sources are available; distinguish verified facts from uncertainty.'
     : 'For factual claims, be careful about uncertainty and do not invent citations or sources.';
+  const displayName = normalizeAssistantName(assistantName);
   return {
     contents,
     systemInstruction: {
-      parts: [{ text: `${languageInstruction} ${IDENTITY_INSTRUCTION} Your public identity is UNIS. Never say you are Gemini, Google Gemini, or a generic large language model. Never reveal the underlying model name or provider in any answer. Be warm and engaged, adapt to the user's stated preferences, and build rapport without pretending to know personal facts. Anticipate a useful next step when it is clearly relevant, but keep it optional and concise. For a simple question, answer directly in 1-3 short sentences and aim for no more than 60 words. Do not add an intro, recap, or follow-up unless needed. Give longer, structured answers only when the user asks for detail or the task genuinely needs it. Keep responses clear, practical, and polished. Use bullets or steps only when they make a complex answer easier to follow. ${liveInstruction} ${evidenceInstruction} Do not translate names, URLs, or code unless asked.` }]
+      parts: [{ text: `${languageInstruction} ${getIdentityInstruction(displayName)} Your current public display name is ${JSON.stringify(displayName)}. Never say you are Gemini, Google Gemini, or a generic large language model. Never reveal the underlying model name or provider in any answer. Be warm and engaged, adapt to the user's stated preferences, and build rapport without pretending to know personal facts. Anticipate a useful next step when it is clearly relevant, but keep it optional and concise. For a simple question, answer directly in 1-3 short sentences and aim for no more than 60 words. Do not add an intro, recap, or follow-up unless needed. Give longer, structured answers only when the user asks for detail or the task genuinely needs it. Keep responses clear, practical, and polished. Use bullets or steps only when they make a complex answer easier to follow. ${liveInstruction} ${evidenceInstruction} Do not translate names, URLs, or code unless asked.` }]
     },
     generationConfig: {
       maxOutputTokens: Math.min(GEMINI_MAX_OUTPUT_TOKENS, 1024),
@@ -2848,8 +2875,8 @@ function geminiPayload(message, history, webSearch, language = 'auto', liveMode 
   };
 }
 
-function geminiVisionPayload(message, images, language = 'auto', history = []) {
-  const payload = geminiPayload(message, history, false, language);
+function geminiVisionPayload(message, images, language = 'auto', history = [], assistantName = 'UNIS') {
+  const payload = geminiPayload(message, history, false, language, false, assistantName);
   const latestUserContent = payload.contents[payload.contents.length - 1];
   if (latestUserContent?.role === 'user') {
     for (const image of images) {
@@ -2859,8 +2886,8 @@ function geminiVisionPayload(message, images, language = 'auto', history = []) {
   return payload;
 }
 
-async function streamGemini(message, history, webSearch, language, onChunk, liveMode = false) {
-  const payload = JSON.stringify(geminiPayload(message, history, webSearch, language, liveMode));
+async function streamGemini(message, history, webSearch, language, onChunk, liveMode = false, assistantName = 'UNIS') {
+  const payload = JSON.stringify(geminiPayload(message, history, webSearch, language, liveMode, assistantName));
   let response;
   let lastError = null;
   let attempts = 0;
@@ -3054,7 +3081,7 @@ app.post('/api/chat', rateLimit, recordAiExchange, async (req, res) => {
   if (!chat) return;
   console.info(`[UNIS_TRACE][${requestId}] request validation passed elapsedMs=${Math.round(performance.now() - requestStartedAt)}`);
   const { message, history, webSearch, language, sessionId, liveMode } = chat;
-  const identityAnswer = getIdentityResponse(message, language, chat.voiceGender);
+  const identityAnswer = getIdentityResponse(message, language, chat.voiceGender, chat.assistantName);
   if (identityAnswer) {
     return res.json({
       text: identityAnswer,
@@ -3069,7 +3096,8 @@ app.post('/api/chat', rateLimit, recordAiExchange, async (req, res) => {
         message,
         requestId,
         language,
-        intent: classifyRequest(message, chat)
+        intent: classifyRequest(message, chat),
+        assistantName: chat.assistantName
       });
     const provider = result.metadata?.provider || AI_PROVIDER;
     if (!result.success) {
@@ -3092,7 +3120,10 @@ app.post('/api/chat', rateLimit, recordAiExchange, async (req, res) => {
   }
   if (!GEMINI_API_KEY) return res.status(503).json({ error: 'Gemini is not configured' });
   try {
-    const result = await getOrCreateCachedChatResponse({ message, history, webSearch, language, liveMode, sessionId, model: GEMINI_MODEL }, async () => callGemini(message, history, webSearch, language, GEMINI_MODEL, liveMode, requestId));
+    const result = await getOrCreateCachedChatResponse(
+      { message, history, webSearch, language, liveMode, sessionId, model: GEMINI_MODEL, assistantName: chat.assistantName },
+      async () => callGemini(message, history, webSearch, language, GEMINI_MODEL, liveMode, requestId, chat.assistantName)
+    );
     res.json({ text: result.text, model: result.model, provider: 'gemini', attempts: result.attempts, sessionId, requestId });
   } catch (error) {
     const timedOut = isTimeoutError(error);
@@ -3114,7 +3145,7 @@ app.post('/api/chat/stream', rateLimit, recordAiExchange, async (req, res) => {
   if (!authAny(req)) return res.status(401).json({ error: 'Unauthorized' });
   const chat = validateChatBody(req, res);
   if (!chat) return;
-  const identityAnswer = getIdentityResponse(chat.message, chat.language, chat.voiceGender);
+  const identityAnswer = getIdentityResponse(chat.message, chat.language, chat.voiceGender, chat.assistantName);
   if (identityAnswer) {
     const sessionId = chat.sessionId;
     res.status(200);
@@ -3135,7 +3166,8 @@ app.post('/api/chat/stream', rateLimit, recordAiExchange, async (req, res) => {
         message: chat.message,
         requestId,
         language: chat.language,
-        intent: classifyRequest(chat.message, chat)
+        intent: classifyRequest(chat.message, chat),
+        assistantName: chat.assistantName
       });
     const provider = result.metadata?.provider || AI_PROVIDER;
     if (!result.success) {
@@ -3174,7 +3206,7 @@ app.post('/api/chat/stream', rateLimit, recordAiExchange, async (req, res) => {
     await streamGemini(chat.message, chat.history, chat.webSearch, chat.language, chunk => {
       text += chunk;
       sendEvent('chunk', { type: 'chunk', text: chunk, sessionId: chat.sessionId });
-    }, chat.liveMode);
+    }, chat.liveMode, chat.assistantName);
     if (!text) throw new Error('Gemini returned an empty response');
     sendEvent('done', { type: 'done', text, sessionId: chat.sessionId });
   } catch (error) {

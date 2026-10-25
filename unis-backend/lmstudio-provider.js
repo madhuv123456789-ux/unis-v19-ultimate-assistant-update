@@ -1,6 +1,6 @@
 'use strict';
 
-const { IDENTITY_INSTRUCTION } = require('./assistant-identity');
+const { getIdentityInstruction, normalizeAssistantName } = require('./assistant-identity');
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:1234/v1';
 const DEFAULT_TIMEOUT_MS = 90000;
@@ -82,6 +82,7 @@ function createLmStudioProvider(options = {}) {
       const model = configuredModel || models[0] || '';
       if (!model) throw new Error('LMSTUDIO_MODEL_NOT_LOADED');
       const language = String(context.language || 'auto');
+      const assistantName = normalizeAssistantName(context.assistantName);
       const languageInstruction = /^te(?:-|$)/i.test(language)
         ? 'Reply in Telugu (తెలుగు), using Telugu script, not English unless explicitly requested.'
         : /^hi(?:-|$)/i.test(language)
@@ -90,8 +91,8 @@ function createLmStudioProvider(options = {}) {
             ? 'Reply in Tamil (தமிழ்), using Tamil script, not English unless explicitly requested.'
             : `Reply in the user's language (${language}) unless they request another language.`;
       const system = [
-        'You are UNIS, a helpful local AI assistant.',
-        IDENTITY_INSTRUCTION,
+        `You are ${JSON.stringify(assistantName)}, a helpful local AI assistant.`,
+        getIdentityInstruction(assistantName),
         languageInstruction,
         'Be warm and conversational. Adapt tone and detail to the user, build rapport naturally, and offer one relevant next step only when useful. Never assume personal facts or add repetitive follow-up questions.',
         'You are operating locally and may not have internet access. Never invent current facts, search results, or sources; say when online verification is unavailable.',

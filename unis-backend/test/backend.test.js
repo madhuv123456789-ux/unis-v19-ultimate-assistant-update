@@ -91,6 +91,9 @@ test('Live instructions preserve conversational context and encourage complete s
 
 test('Live instructions honor an explicitly selected response language', () => {
   assert.match(buildLiveAudioSystemInstruction('te-IN'), /Reply in Telugu unless the user asks to switch languages/);
+  const customNameInstruction = buildLiveAudioSystemInstruction('en-US', 'Lilis');
+  assert.match(customNameInstruction, /"Lilis"/u);
+  assert.doesNotMatch(customNameInstruction, /You are UNIS/u);
 });
 
 test('respects Live input and output transcript completion markers', () => {
@@ -454,6 +457,10 @@ test('defaults simple AI answers to concise replies while preserving requested d
   assert.match(instruction, /Madhu Veeragattu at Anithyagah Tech Solutions/);
   assert.match(instruction, /Never reveal the underlying model name or provider/);
   assert.match(instruction, /useful next step/i);
+  const customNameInstruction = geminiPayload('Who are you?', [], false, 'en-US', false, 'Lilis')
+    .systemInstruction.parts[0].text;
+  assert.match(customNameInstruction, /"Lilis"/u);
+  assert.doesNotMatch(customNameInstruction, /Your public identity is UNIS/u);
 });
 
 test('adds live spoken-response and source instructions to search-enabled prompts', () => {

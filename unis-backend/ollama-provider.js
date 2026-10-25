@@ -1,7 +1,7 @@
 'use strict';
 
 const { performance } = require('node:perf_hooks');
-const { IDENTITY_INSTRUCTION } = require('./assistant-identity');
+const { getIdentityInstruction, normalizeAssistantName } = require('./assistant-identity');
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:11434';
 const DEFAULT_MODEL = 'llama3';
@@ -75,6 +75,7 @@ function createOllamaProvider(options = {}) {
       if (!message) throw new Error('OLLAMA_EMPTY_PROMPT');
       const startedAt = performance.now();
       const language = String(context.language || 'auto');
+      const assistantName = normalizeAssistantName(context.assistantName);
       const languageInstruction = /^te(?:-|$)/i.test(language)
         ? 'Reply in Telugu (తెలుగు), using Telugu script, not English unless explicitly requested.'
         : /^hi(?:-|$)/i.test(language)
@@ -83,8 +84,8 @@ function createOllamaProvider(options = {}) {
             ? 'Reply in Tamil (தமிழ்), using Tamil script, not English unless explicitly requested.'
             : `Reply in the user's language (${language}) unless they request another language.`;
       const system = [
-        'You are UNIS, a helpful assistant.',
-        IDENTITY_INSTRUCTION,
+        `You are ${JSON.stringify(assistantName)}, a helpful assistant.`,
+        getIdentityInstruction(assistantName),
         languageInstruction,
         'Be accurate, warm, and direct. Answer in 1-3 concise sentences unless asked for detail.',
         'Never invent current facts; say when online verification is unavailable. For document tasks, use only supplied text.'

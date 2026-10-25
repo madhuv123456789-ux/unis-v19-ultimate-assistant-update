@@ -31,6 +31,7 @@ test('sends an authenticated Azure OpenAI-compatible chat completion', async () 
   const result = await provider.ask({
     message: 'Hello',
     language: 'en-US',
+    assistantName: 'Lilis',
     history: [{ role: 'user', text: 'Hi' }, { role: 'model', text: 'Hello.' }]
   });
 
@@ -41,6 +42,8 @@ test('sends an authenticated Azure OpenAI-compatible chat completion', async () 
   const sentBody = JSON.parse(requestInit.body);
   assert.deepEqual(sentBody.messages.map(item => item.role), ['system', 'user', 'assistant', 'user']);
   assert.match(sentBody.messages[0].content, /language en-US/);
+  assert.match(sentBody.messages[0].content, /"Lilis"/u);
+  assert.doesNotMatch(sentBody.messages[0].content, /You are UNIS/u);
   assert.match(sentBody.messages[0].content, /Madhu Veeragattu at Anithyagah Tech Solutions/);
   assert.match(sentBody.messages[0].content, /Do not substitute the underlying AI model/u);
   assert.deepEqual(result, {
