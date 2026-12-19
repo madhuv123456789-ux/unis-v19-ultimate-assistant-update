@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "qwen3.5-0.8b-litertlm",
+      "display_name": "Qwen3.5 0.8B",
+      "version": 1,
+      "tier": "low",
+      "file_size_bytes": 486539264,
+      "sha256": "61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35",
+      "download_url": "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/3c9bcc8abb15bb26e89ed2b046b9cc800a606760/Qwen3.5-0.8B_mixed48_h1024.litertlm?download=true",
+      "minimum_ram_mb": 4096,
+      "minimum_app_version": "19.0.21",
+      "runtime": "litertlm",
+      "prompt_template": "qwen3.5-chatml-v1"
+    },
+    {
+      "id": "qwen3.5-2b-litertlm",
+      "display_name": "Qwen3.5 2B",
+      "version": 1,
+      "tier": "mid",
+      "file_size_bytes": 2119843840,
+      "sha256": "c2438cb9c050220e667366b4beeca4daac56e693b226420674f53fc40f007c49",
+      "download_url": "https://huggingface.co/litert-community/Qwen3.5-2B/resolve/35ec147741659e16b156be7b46c35b2a624cb80a/Qwen3.5-2B_int8.litertlm?download=true",
+      "minimum_ram_mb": 8192,
+      "minimum_app_version": "19.0.21",
+      "runtime": "litertlm",
+      "prompt_template": "qwen3.5-chatml-v1"
+    },
+    {
+      "id": "qwen3.5-4b-litertlm",
+      "display_name": "Qwen3.5 4B",
+      "version": 1,
+      "tier": "high",
+      "file_size_bytes": 2754166784,
+      "sha256": "878e5d1926ecc4930e24c62de43a7038edeeb0c57446231086b139892984a5fd",
+      "download_url": "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/fbb2224ddec0ae5e4c834547c2e2fc326736477a/Qwen3.5-4B_mixed_int4.litertlm?download=true",
+      "minimum_ram_mb": 12288,
+      "minimum_app_version": "19.0.21",
+      "runtime": "litertlm",
+      "prompt_template": "qwen3.5-chatml-v1"
+    }
+  ]
+}
